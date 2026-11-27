@@ -1,0 +1,80 @@
+site_name: "AWS SDK Kotlin for Spring"
+site_description: "Coroutine-friendly AWS templates and Spring Boot starters for S3, Secrets Manager, SQS, and SNS — built on the AWS SDK for Kotlin."
+site_url: https://aws-sdk-kotlin-spring.github.io
+repo_url: https://github.com/aws-sdk-kotlin-spring/awskotlin
+repo_name: aws-sdk-kotlin-spring/awskotlin
+
+theme:
+  name: material
+  custom_dir: overrides
+  logo: assets/awskotlin-badge-light.svg
+  favicon: assets/awskotlin-badge-light.svg
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: amber
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: amber
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - content.code.copy
+    - navigation.tabs
+    - navigation.sections
+    - navigation.expand
+    - navigation.indexes
+    - navigation.footer
+    - search.suggest
+  icon:
+    repo: fontawesome/brands/git-alt
+
+extra_css:
+  - stylesheets/extra.css
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/aws-sdk-kotlin-spring
+
+markdown_extensions:
+  - meta
+  - attr_list
+  - md_in_html
+  - admonition
+  - toc:
+      permalink: true
+      toc_depth: 3
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+
+plugins:
+  - search
+  - git-revision-date-localized:
+      enable_creation_date: true
+      enable_git_follow: false
+
+nav:
+  - Home: index.md
+  - Documentation:
+    - Introduction: documentation/introduction.md
+    - Getting Started: documentation/getting-started.md
+    - S3: documentation/s3.md
+    - Secrets Manager: documentation/secrets-manager.md
+    - SQS: documentation/sqs.md
+    - SNS: documentation/sns.md
+
+copyright: Copyright &copy; 2026 Hantsy Bai
