@@ -28,6 +28,18 @@
   border-radius: 8px;
 }
 
+.hero-logo-dark {
+  display: none;
+}
+
+[data-md-color-scheme="slate"] .hero-logo-light {
+  display: none;
+}
+
+[data-md-color-scheme="slate"] .hero-logo-dark {
+  display: inline-block;
+}
+
 .hero .md-button {
   margin: 0.25rem;
 }
