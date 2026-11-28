@@ -13,8 +13,8 @@ hide:
 
 <div markdown style="text-align: center;">
 
-<img src="assets/awskotlin-stacked.svg" alt="AWS SDK Kotlin for Spring" width="300" class="hero-logo-light">
-<img src="assets/awskotlin-badge.svg" alt="AWS SDK Kotlin for Spring" width="260" class="hero-logo-dark">
+<img src="assets/logo-stacked.svg" alt="AWS SDK Kotlin for Spring" width="300" class="hero-logo-light">
+<img src="assets/logo-dark.svg" alt="AWS SDK Kotlin for Spring" width="280" class="hero-logo-dark">
 
 </div>
 
