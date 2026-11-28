@@ -31,7 +31,7 @@ Fluent, coroutine-friendly templates and auto-configured starters that make S3, 
 
 awskotlin brings the [AWS SDK for Kotlin](https://github.com/awslabs/aws-sdk-kotlin) to Spring Boot with a fluent, suspend-function programming model and one starter per service:
 
-<div class="grid cards" markdown>
+<div class="grid cards service-cards" markdown>
 
 -   :material-package-variant-closed:{ .lg .middle } **S3**
     { .card-header }
@@ -73,7 +73,7 @@ awskotlin brings the [AWS SDK for Kotlin](https://github.com/awslabs/aws-sdk-kot
 
 ## Why awskotlin?
 
-<div class="grid cards" markdown>
+<div class="grid cards why-cards" markdown>
 
 -   :material-lightning-bolt:{ .lg .middle } **Coroutine-first**
 

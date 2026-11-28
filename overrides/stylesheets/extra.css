@@ -1,18 +1,88 @@
-/* Custom primary color — AWS squid ink */
+/* Brand system drawn from the delivery-box artwork:
+   AWS squid ink navy, smile amber, Kotlin purple→magenta, Spring leaf green,
+   cardboard tan. */
 :root {
   --md-primary-fg-color: #232f3e;
   --md-primary-fg-color--light: #3d4d63;
   --md-primary-fg-color--dark: #161e2d;
   --md-primary-bg-color: #ffffff;
-  --md-accent-fg-color: #f0b92d;
-  --md-accent-fg-color--transparent: rgba(240, 185, 45, 0.1);
+  --md-accent-fg-color: #c77400;
+  --md-accent-fg-color--transparent: rgba(255, 153, 0, 0.1);
   --md-accent-bg-color: #ffffff;
+  --md-typeset-a-color: #c77400;
+
+  --brand-navy: #232f3e;
+  --brand-navy-deep: #161e2d;
+  --brand-amber: #ff9900;
+  --brand-amber-deep: #d97706;
+  --brand-kotlin: #7f52ff;
+  --brand-magenta: #c711e1;
+  --brand-leaf: #5a9e2f;
+  --brand-leaf-bright: #8bd450;
+  --brand-cardboard: #e2b57c;
+  --brand-gradient: linear-gradient(90deg, #7f52ff, #c711e1, #ff9900, #8bd450);
 }
 
-/* Hero section */
+[data-md-color-scheme="slate"] {
+  --md-accent-fg-color: #ffb84d;
+  --md-accent-fg-color--transparent: rgba(255, 184, 77, 0.12);
+  --md-typeset-a-color: #ffb84d;
+  --brand-amber-deep: #ffb84d;
+  --brand-kotlin: #a98bff;
+  --brand-magenta: #e879d9;
+  --brand-leaf: #8bd450;
+}
+
+/* Header and footer carry the Kotlin→amber→leaf signature line */
+.md-header::after,
+.md-footer::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--brand-gradient);
+}
+
+.md-header::after {
+  bottom: 0;
+}
+
+.md-footer::before {
+  top: 0;
+}
+
+.md-footer-meta {
+  background-color: var(--brand-navy-deep);
+}
+
+/* Hero: layered brand glows behind the flying marks */
 .hero {
+  position: relative;
   text-align: center;
-  padding: 2rem 0 1rem;
+  padding: 2.5rem 0 1.5rem;
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: -1rem -2rem;
+  pointer-events: none;
+  background:
+    radial-gradient(620px 320px at 50% 82%, rgba(255, 153, 0, 0.14), transparent 70%),
+    radial-gradient(440px 280px at 10% 12%, rgba(127, 82, 255, 0.1), transparent 70%),
+    radial-gradient(440px 280px at 90% 12%, rgba(139, 212, 80, 0.13), transparent 70%);
+}
+
+[data-md-color-scheme="slate"] .hero::before {
+  background:
+    radial-gradient(620px 320px at 50% 82%, rgba(255, 153, 0, 0.16), transparent 70%),
+    radial-gradient(440px 280px at 10% 12%, rgba(127, 82, 255, 0.16), transparent 70%),
+    radial-gradient(440px 280px at 90% 12%, rgba(139, 212, 80, 0.12), transparent 70%);
+}
+
+.hero > * {
+  position: relative;
 }
 
 .hero h1 {
@@ -25,11 +95,16 @@
   max-width: 100%;
   height: auto;
   margin-bottom: 1.5rem;
-  border-radius: 8px;
+  animation: hero-float 6s ease-in-out 1s infinite;
+}
+
+.hero-logo-light {
+  animation: hero-enter 0.7s ease-out both, hero-float 6s ease-in-out 1s infinite;
 }
 
 .hero-logo-dark {
   display: none;
+  animation: hero-enter 0.7s ease-out both, hero-float 6s ease-in-out 1s infinite;
 }
 
 [data-md-color-scheme="slate"] .hero-logo-light {
@@ -40,8 +115,47 @@
   display: inline-block;
 }
 
+.hero .tagline {
+  animation: hero-enter 0.7s ease-out 0.12s both;
+}
+
+.hero > p:not(.tagline) {
+  animation: hero-enter 0.7s ease-out 0.22s both;
+}
+
 .hero .md-button {
   margin: 0.25rem;
+  animation: hero-enter 0.7s ease-out 0.32s both;
+}
+
+@keyframes hero-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero img,
+  .hero .tagline,
+  .hero > p,
+  .hero .md-button {
+    animation: none;
+  }
 }
 
 /* Tagline */
@@ -55,7 +169,18 @@
 .brand {
   font-weight: 800;
   letter-spacing: 0.02em;
-  color: var(--md-accent-fg-color);
+  color: var(--brand-amber-deep);
+}
+
+/* Section titles get a short brand gradient rule */
+.md-typeset h2::after {
+  content: "";
+  display: block;
+  width: 3rem;
+  height: 3px;
+  margin-top: 0.35rem;
+  border-radius: 2px;
+  background: var(--brand-gradient);
 }
 
 /* Grid cards */
@@ -64,13 +189,46 @@
 }
 
 .grid.cards > ul > li {
+  --card-accent: var(--brand-amber);
   border-radius: 8px;
   padding: 1.5rem;
-  transition: box-shadow 0.2s;
+  border-top: 3px solid var(--card-accent);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .grid.cards > ul > li:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--card-accent) 22%, transparent);
+}
+
+/* Per-service accents: S3 leaf, Secrets Kotlin purple, SQS amber, SNS magenta */
+.service-cards > ul > li:nth-child(1) {
+  --card-accent: var(--brand-leaf);
+}
+
+.service-cards > ul > li:nth-child(2) {
+  --card-accent: var(--brand-kotlin);
+}
+
+.service-cards > ul > li:nth-child(3) {
+  --card-accent: var(--brand-amber-deep);
+}
+
+.service-cards > ul > li:nth-child(4) {
+  --card-accent: var(--brand-magenta);
+}
+
+.service-cards .card-header .twemoji {
+  color: var(--card-accent);
+}
+
+.why-cards .twemoji {
+  color: var(--brand-amber-deep);
+}
+
+.card-link {
+  color: var(--md-accent-fg-color);
+  font-weight: 600;
 }
 
 /* Card footer links */
@@ -107,29 +265,99 @@
   border-top: 0.05rem solid var(--md-default-fg-color--lightest);
 }
 
-/* Brand accent for primary buttons */
+/* Buttons */
 .md-button--primary {
   background-color: var(--md-primary-fg-color);
   color: var(--md-primary-bg-color);
   border-color: var(--md-primary-fg-color);
+  transition: background-color 0.2s, color 0.2s, transform 0.2s, box-shadow 0.2s;
 }
 
 .md-button--primary:hover {
-  background-color: var(--md-accent-fg-color);
-  color: var(--md-accent-bg-color);
-  border-color: var(--md-accent-fg-color);
+  background-color: var(--brand-amber);
+  color: var(--brand-navy);
+  border-color: var(--brand-amber);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(255, 153, 0, 0.35);
 }
 
-/* Table styling */
+/* With primary: custom the navy token persists in slate, so buttons
+   need scheme-aware colors to stay legible on the dark surface. */
+[data-md-color-scheme="slate"] .md-button:not(.md-button--primary) {
+  color: var(--md-default-fg-color);
+  border-color: var(--md-default-fg-color--light);
+}
+
+[data-md-color-scheme="slate"] .md-button:not(.md-button--primary):hover {
+  color: var(--brand-amber);
+  border-color: var(--brand-amber);
+}
+
+[data-md-color-scheme="slate"] .md-button--primary {
+  background-color: var(--brand-amber);
+  color: var(--brand-navy);
+  border-color: var(--brand-amber);
+}
+
+[data-md-color-scheme="slate"] .md-button--primary:hover {
+  background-color: #ffb84d;
+  color: var(--brand-navy);
+  border-color: #ffb84d;
+  box-shadow: 0 6px 16px rgba(255, 153, 0, 0.25);
+}
+
+/* Tables: navy header, warm cardboard zebra */
 .md-typeset table:not([class]) {
   border-radius: 8px;
   overflow: hidden;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
+.md-typeset table:not([class]) th {
+  background-color: var(--brand-navy);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+[data-md-color-scheme="slate"] .md-typeset table:not([class]) th {
+  background-color: var(--md-primary-fg-color--light);
+}
+
+.md-typeset table:not([class]) tbody tr:nth-child(even) {
+  background-color: rgba(226, 181, 124, 0.09);
+}
+
 /* Code block styling */
 .md-typeset pre > code {
   border-radius: 8px;
+}
+
+/* Scrollbar in the brand's own language */
+html {
+  scrollbar-color: var(--md-primary-fg-color--light) transparent;
+  scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--md-primary-fg-color--light);
+  border-radius: 5px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--brand-amber);
+  border: 2px solid transparent;
+  background-clip: content-box;
 }
 
 /* Responsive hero image */
@@ -140,5 +368,9 @@
 
   .hero img {
     max-width: 90%;
+  }
+
+  .hero::before {
+    inset: -0.5rem -1rem;
   }
 }
