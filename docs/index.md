@@ -117,7 +117,7 @@ Send and receive messages with the auto-configured `SqsTemplate`:
 ```kotlin
 @Service
 class OrderMessaging(private val sqs: SqsTemplate) {
-    suspend fun send(event: OrderEvent) = sqs.destination("orders").send(event)
+    suspend fun send(event: OrderEvent) = sqs.queue("orders").send(event)
 }
 
 @Component

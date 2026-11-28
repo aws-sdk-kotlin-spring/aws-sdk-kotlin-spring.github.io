@@ -2,6 +2,23 @@
 
 The `awskotlin-sns-spring-boot-starter` auto-configures an `SnsTemplate` for publishing and subscription management, plus a parser for the SNS notification envelope delivered through SNS → SQS fan-out.
 
+## Creating topics
+
+`sns.createTopic(name)` is a direct `suspend` terminal returning `CreateTopicResponse`; the topic ARN is in `topicArn`. Rich options are set as properties in an optional trailing lambda (`CreateTopicSpec` receiver). Creation is idempotent for an existing topic name.
+
+| `CreateTopicSpec` property | Description |
+|----------------------------|-------------|
+| `attributes` | Topic attributes (`Map<String, String>`), e.g. `FifoTopic` to `true` |
+
+```kotlin
+val topicArn = sns.createTopic("order-events").topicArn
+
+// A FIFO topic:
+sns.createTopic("order-events.fifo") { attributes = mapOf("FifoTopic" to "true") }
+```
+
+Use the returned ARN with `topic(topicArn)` for publishing and subscriptions.
+
 ## Publishing
 
 Scope to a topic with `topic(topicArn)`:
@@ -12,9 +29,17 @@ class OrderEvents(private val sns: SnsTemplate) {
 
     suspend fun announce(message: String) =
         sns.topic("arn:aws:sns:us-east-1:000000000000:order-events")
-            .publish(message, subject = "New order")
+            .publish(message) { subject = "New order" }
 }
 ```
+
+`publish(message)` is a direct `suspend` terminal returning `PublishResponse`; options are set as properties in the optional trailing lambda (`PublishSpec` receiver). There is no `build()` step and no generic `execute()`.
+
+| `PublishSpec` property | Description |
+|------------------------|-------------|
+| `subject` | The message subject |
+| `messageStructure` | The message structure, e.g. `json` for per-protocol payloads |
+| `messageAttributes` | Message attributes (`Map<String, MessageAttributeValue>`) |
 
 ## Topic operations
 
@@ -22,24 +47,57 @@ class OrderEvents(private val sns: SnsTemplate) {
 
 | Operation | Description |
 |-----------|-------------|
-| `publish(message, subject)` | Publishes a message, optionally with a subject |
-| `subscribe(protocol, endpoint)` | Subscribes an endpoint using a protocol such as `email`, `sqs`, or `https` |
-| `subscribeSqs(queueArn, rawMessageDelivery)` | Subscribes an SQS queue for fan-out and sets its `RawMessageDelivery` attribute (default `false`) |
-| `delete()` | Deletes the topic |
+| `publish(message) { … }` | Suspend; publishes the message. Options set as properties in the optional lambda |
+| `subscribe(protocol, endpoint) { … }` | Suspend; subscribes an endpoint for a protocol such as `email`, `sqs`, or `https`. Options set as properties in the optional lambda |
+| `delete()` | Deletes the topic (direct `suspend` call) |
+
+`subscribe(protocol, endpoint)` takes the same trailing-lambda style (`SubscribeSpec` receiver):
+
+| `SubscribeSpec` property | Description |
+|--------------------------|-------------|
+| `rawMessageDelivery` | After subscribing, sets the subscription's `RawMessageDelivery` attribute (unset leaves it untouched) |
+| `attributes` | Subscription attributes (`Map<String, String>`), e.g. a filter policy |
+| `returnSubscriptionArn` | Controls whether the response returns the subscription ARN immediately |
 
 The template also exposes `sns.unsubscribe(subscriptionArn)` to remove a subscription.
 
 ## SNS → SQS fan-out
 
-`subscribeSqs` wires a queue to the topic. The queue must exist and its policy must allow the topic to send to it (`sqs:SendMessage` with an `aws:SourceArn` condition on the topic).
+`subscribe("sqs", queueArn)` wires a queue to the topic. The queue must exist and its policy must allow the topic to send to it (`sqs:SendMessage` with an `aws:SourceArn` condition on the topic).
 
 ```kotlin
-sns.topic(topicArn).subscribeSqs(queueArn)                       // envelope mode
-sns.topic(topicArn).subscribeSqs(queueArn, rawMessageDelivery = true)  // raw mode
+sns.topic(topicArn).subscribe("sqs", queueArn) { rawMessageDelivery = false }  // envelope mode
+sns.topic(topicArn).subscribe("sqs", queueArn) { rawMessageDelivery = true }   // raw mode
 ```
 
-- **Envelope mode** (`rawMessageDelivery = false`, the default): SQS listeners receive the SNS JSON envelope as a `String` body.
+- **Envelope mode** (`rawMessageDelivery = false`, the SNS default): SQS listeners receive the SNS JSON envelope as a `String` body.
 - **Raw mode** (`rawMessageDelivery = true`): the envelope is bypassed and the queue receives the published message body unchanged.
+
+Setting `rawMessageDelivery` performs a second request (`SetSubscriptionAttributes`) after the subscribe call; it throws `IllegalStateException` if the subscribe response carries no subscription ARN.
+
+### Declarative fan-out (topic + queue pair)
+
+Instead of wiring the bridge by hand, declare an `SnsSqsFanOut` bean naming a topic and a queue. When the SQS starter is present, the SNS starter auto-configures an initializer that creates the topic, creates the queue, grants the topic `sqs:SendMessage` permission on the queue (scoped by an `aws:SourceArn` condition), and subscribes the queue to the topic:
+
+```kotlin
+@Configuration
+class FanOutConfig {
+
+    @Bean
+    fun orderEventsFanOut(): SnsSqsFanOut =
+        SnsSqsFanOut(topic = "order-events", queue = "order-events")
+}
+```
+
+| `SnsSqsFanOut` property | Description |
+|-------------------------|-------------|
+| `topic` | Topic name (created if absent; idempotent) |
+| `queue` | Standard queue name (created if absent; idempotent) |
+| `rawMessageDelivery` | `false` (default, envelope mode) or `true` (raw mode) |
+
+The initializer runs during singleton initialization, so the bridge exists before any `@SqsListener` container starts resolving queue URLs. Declare one bean per bridge. Initialization is idempotent on restart (CreateTopic/CreateQueue/Subscribe are idempotent; the queue policy is overwritten, so use a dedicated fan-out queue).
+
+The bridge is enabled only when an `SqsClient` bean is present (the SQS starter is on the classpath and enabled); disable it explicitly with `awskotlin.sns.fanout.enabled=false`. For programmatic use, `suspend fun initializeSnsSqsFanOut(sns, sqsClient, fanOut)` returns an `SnsSqsFanOutResult` carrying the resolved `topicArn`, `queueUrl`, `queueArn` and `subscriptionArn`.
 
 ## Parsing notifications
 
@@ -61,4 +119,4 @@ class OrderEventListener {
 
 `SnsNotificationParser.parse` ignores unknown envelope fields and throws `SnsNotificationParseException` when the body is not valid JSON, the `Type` is missing or unknown, or a required field (`MessageId`, `TopicArn`, `Message`) is absent.
 
-All template operations are `suspend` functions on the AWS SDK for Kotlin's `SnsClient`; configure region, credentials, and endpoint overrides under the shared [`awskotlin.*` properties](getting-started.md#configuration).
+All operations are `suspend` functions on the AWS SDK for Kotlin's `SnsClient` and propagate SDK exceptions unchanged. Configure region, credentials, and endpoint overrides under the shared [`awskotlin.*` properties](getting-started.md#configuration).

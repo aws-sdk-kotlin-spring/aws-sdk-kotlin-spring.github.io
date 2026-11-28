@@ -75,7 +75,7 @@ class StorageService(
     private val secrets: SecretsManagerTemplate,
 ) {
     suspend fun hello(): ByteArray? =
-        s3.bucket("my-bucket").`object`("hello.txt").get()
+        s3.bucket("my-bucket").`object`("hello.txt").get().bytes()
 }
 ```
 
