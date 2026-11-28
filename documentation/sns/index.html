@@ -610,6 +610,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#creating-topics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Creating topics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#publishing" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -639,6 +650,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="SNS → SQS fan-out">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#declarative-fan-out-topic-queue-pair" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Declarative fan-out (topic + queue pair)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -696,6 +724,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#creating-topics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Creating topics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#publishing" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -725,6 +764,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="SNS → SQS fan-out">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#declarative-fan-out-topic-queue-pair" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Declarative fan-out (topic + queue pair)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -761,16 +817,61 @@
 
 <h1 id="sns">SNS<a class="headerlink" href="#sns" title="Permanent link">&para;</a></h1>
 <p>The <code>awskotlin-sns-spring-boot-starter</code> auto-configures an <code>SnsTemplate</code> for publishing and subscription management, plus a parser for the SNS notification envelope delivered through SNS → SQS fan-out.</p>
+<h2 id="creating-topics">Creating topics<a class="headerlink" href="#creating-topics" title="Permanent link">&para;</a></h2>
+<p><code>sns.createTopic(name)</code> is a direct <code>suspend</code> terminal returning <code>CreateTopicResponse</code>; the topic ARN is in <code>topicArn</code>. Rich options are set as properties in an optional trailing lambda (<code>CreateTopicSpec</code> receiver). Creation is idempotent for an existing topic name.</p>
+<table>
+<thead>
+<tr>
+<th><code>CreateTopicSpec</code> property</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>attributes</code></td>
+<td>Topic attributes (<code>Map&lt;String, String&gt;</code>), e.g. <code>FifoTopic</code> to <code>true</code></td>
+</tr>
+</tbody>
+</table>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">topicArn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sns</span><span class="p">.</span><span class="na">createTopic</span><span class="p">(</span><span class="s">"order-events"</span><span class="p">).</span><span class="na">topicArn</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="c1">// A FIFO topic:</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">sns</span><span class="p">.</span><span class="na">createTopic</span><span class="p">(</span><span class="s">"order-events.fifo"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">attributes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mapOf</span><span class="p">(</span><span class="s">"FifoTopic"</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="s">"true"</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+</span></code></pre></div>
+<p>Use the returned ARN with <code>topic(topicArn)</code> for publishing and subscriptions.</p>
 <h2 id="publishing">Publishing<a class="headerlink" href="#publishing" title="Permanent link">&para;</a></h2>
 <p>Scope to a topic with <code>topic(topicArn)</code>:</p>
-<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nd">@Service</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kd">class</span><span class="w"> </span><span class="nc">OrderEvents</span><span class="p">(</span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">sns</span><span class="p">:</span><span class="w"> </span><span class="n">SnsTemplate</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="kd">suspend</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">announce</span><span class="p">(</span><span class="n">message</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">)</span><span class="w"> </span><span class="o">=</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">        </span><span class="n">sns</span><span class="p">.</span><span class="na">topic</span><span class="p">(</span><span class="s">"arn:aws:sns:us-east-1:000000000000:order-events"</span><span class="p">)</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">            </span><span class="p">.</span><span class="na">publish</span><span class="p">(</span><span class="n">message</span><span class="p">,</span><span class="w"> </span><span class="n">subject</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"New order"</span><span class="p">)</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">}</span>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nd">@Service</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kd">class</span><span class="w"> </span><span class="nc">OrderEvents</span><span class="p">(</span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">sns</span><span class="p">:</span><span class="w"> </span><span class="n">SnsTemplate</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">    </span><span class="kd">suspend</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">announce</span><span class="p">(</span><span class="n">message</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">)</span><span class="w"> </span><span class="o">=</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">        </span><span class="n">sns</span><span class="p">.</span><span class="na">topic</span><span class="p">(</span><span class="s">"arn:aws:sns:us-east-1:000000000000:order-events"</span><span class="p">)</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">            </span><span class="p">.</span><span class="na">publish</span><span class="p">(</span><span class="n">message</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">subject</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"New order"</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="p">}</span>
 </span></code></pre></div>
+<p><code>publish(message)</code> is a direct <code>suspend</code> terminal returning <code>PublishResponse</code>; options are set as properties in the optional trailing lambda (<code>PublishSpec</code> receiver). There is no <code>build()</code> step and no generic <code>execute()</code>.</p>
+<table>
+<thead>
+<tr>
+<th><code>PublishSpec</code> property</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>subject</code></td>
+<td>The message subject</td>
+</tr>
+<tr>
+<td><code>messageStructure</code></td>
+<td>The message structure, e.g. <code>json</code> for per-protocol payloads</td>
+</tr>
+<tr>
+<td><code>messageAttributes</code></td>
+<td>Message attributes (<code>Map&lt;String, MessageAttributeValue&gt;</code>)</td>
+</tr>
+</tbody>
+</table>
 <h2 id="topic-operations">Topic operations<a class="headerlink" href="#topic-operations" title="Permanent link">&para;</a></h2>
 <p><code>sns.topic(topicArn)</code> returns <code>TopicOperations</code>:</p>
 <table>
@@ -782,49 +883,103 @@
 </thead>
 <tbody>
 <tr>
-<td><code>publish(message, subject)</code></td>
-<td>Publishes a message, optionally with a subject</td>
+<td><code>publish(message) { … }</code></td>
+<td>Suspend; publishes the message. Options set as properties in the optional lambda</td>
 </tr>
 <tr>
-<td><code>subscribe(protocol, endpoint)</code></td>
-<td>Subscribes an endpoint using a protocol such as <code>email</code>, <code>sqs</code>, or <code>https</code></td>
-</tr>
-<tr>
-<td><code>subscribeSqs(queueArn, rawMessageDelivery)</code></td>
-<td>Subscribes an SQS queue for fan-out and sets its <code>RawMessageDelivery</code> attribute (default <code>false</code>)</td>
+<td><code>subscribe(protocol, endpoint) { … }</code></td>
+<td>Suspend; subscribes an endpoint for a protocol such as <code>email</code>, <code>sqs</code>, or <code>https</code>. Options set as properties in the optional lambda</td>
 </tr>
 <tr>
 <td><code>delete()</code></td>
-<td>Deletes the topic</td>
+<td>Deletes the topic (direct <code>suspend</code> call)</td>
+</tr>
+</tbody>
+</table>
+<p><code>subscribe(protocol, endpoint)</code> takes the same trailing-lambda style (<code>SubscribeSpec</code> receiver):</p>
+<table>
+<thead>
+<tr>
+<th><code>SubscribeSpec</code> property</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rawMessageDelivery</code></td>
+<td>After subscribing, sets the subscription's <code>RawMessageDelivery</code> attribute (unset leaves it untouched)</td>
+</tr>
+<tr>
+<td><code>attributes</code></td>
+<td>Subscription attributes (<code>Map&lt;String, String&gt;</code>), e.g. a filter policy</td>
+</tr>
+<tr>
+<td><code>returnSubscriptionArn</code></td>
+<td>Controls whether the response returns the subscription ARN immediately</td>
 </tr>
 </tbody>
 </table>
 <p>The template also exposes <code>sns.unsubscribe(subscriptionArn)</code> to remove a subscription.</p>
 <h2 id="sns-sqs-fan-out">SNS → SQS fan-out<a class="headerlink" href="#sns-sqs-fan-out" title="Permanent link">&para;</a></h2>
-<p><code>subscribeSqs</code> wires a queue to the topic. The queue must exist and its policy must allow the topic to send to it (<code>sqs:SendMessage</code> with an <code>aws:SourceArn</code> condition on the topic).</p>
-<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">sns</span><span class="p">.</span><span class="na">topic</span><span class="p">(</span><span class="n">topicArn</span><span class="p">).</span><span class="na">subscribeSqs</span><span class="p">(</span><span class="n">queueArn</span><span class="p">)</span><span class="w">                       </span><span class="c1">// envelope mode</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">sns</span><span class="p">.</span><span class="na">topic</span><span class="p">(</span><span class="n">topicArn</span><span class="p">).</span><span class="na">subscribeSqs</span><span class="p">(</span><span class="n">queueArn</span><span class="p">,</span><span class="w"> </span><span class="n">rawMessageDelivery</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span><span class="w">  </span><span class="c1">// raw mode</span>
+<p><code>subscribe("sqs", queueArn)</code> wires a queue to the topic. The queue must exist and its policy must allow the topic to send to it (<code>sqs:SendMessage</code> with an <code>aws:SourceArn</code> condition on the topic).</p>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">sns</span><span class="p">.</span><span class="na">topic</span><span class="p">(</span><span class="n">topicArn</span><span class="p">).</span><span class="na">subscribe</span><span class="p">(</span><span class="s">"sqs"</span><span class="p">,</span><span class="w"> </span><span class="n">queueArn</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">rawMessageDelivery</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w"> </span><span class="p">}</span><span class="w">  </span><span class="c1">// envelope mode</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">sns</span><span class="p">.</span><span class="na">topic</span><span class="p">(</span><span class="n">topicArn</span><span class="p">).</span><span class="na">subscribe</span><span class="p">(</span><span class="s">"sqs"</span><span class="p">,</span><span class="w"> </span><span class="n">queueArn</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">rawMessageDelivery</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span><span class="w">   </span><span class="c1">// raw mode</span>
 </span></code></pre></div>
 <ul>
-<li><strong>Envelope mode</strong> (<code>rawMessageDelivery = false</code>, the default): SQS listeners receive the SNS JSON envelope as a <code>String</code> body.</li>
+<li><strong>Envelope mode</strong> (<code>rawMessageDelivery = false</code>, the SNS default): SQS listeners receive the SNS JSON envelope as a <code>String</code> body.</li>
 <li><strong>Raw mode</strong> (<code>rawMessageDelivery = true</code>): the envelope is bypassed and the queue receives the published message body unchanged.</li>
 </ul>
+<p>Setting <code>rawMessageDelivery</code> performs a second request (<code>SetSubscriptionAttributes</code>) after the subscribe call; it throws <code>IllegalStateException</code> if the subscribe response carries no subscription ARN.</p>
+<h3 id="declarative-fan-out-topic-queue-pair">Declarative fan-out (topic + queue pair)<a class="headerlink" href="#declarative-fan-out-topic-queue-pair" title="Permanent link">&para;</a></h3>
+<p>Instead of wiring the bridge by hand, declare an <code>SnsSqsFanOut</code> bean naming a topic and a queue. When the SQS starter is present, the SNS starter auto-configures an initializer that creates the topic, creates the queue, grants the topic <code>sqs:SendMessage</code> permission on the queue (scoped by an <code>aws:SourceArn</code> condition), and subscribes the queue to the topic:</p>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nd">@Configuration</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kd">class</span><span class="w"> </span><span class="nc">FanOutConfig</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="nd">@Bean</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">orderEventsFanOut</span><span class="p">():</span><span class="w"> </span><span class="n">SnsSqsFanOut</span><span class="w"> </span><span class="o">=</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">        </span><span class="n">SnsSqsFanOut</span><span class="p">(</span><span class="n">topic</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"order-events"</span><span class="p">,</span><span class="w"> </span><span class="n">queue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"order-events"</span><span class="p">)</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="p">}</span>
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th><code>SnsSqsFanOut</code> property</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>topic</code></td>
+<td>Topic name (created if absent; idempotent)</td>
+</tr>
+<tr>
+<td><code>queue</code></td>
+<td>Standard queue name (created if absent; idempotent)</td>
+</tr>
+<tr>
+<td><code>rawMessageDelivery</code></td>
+<td><code>false</code> (default, envelope mode) or <code>true</code> (raw mode)</td>
+</tr>
+</tbody>
+</table>
+<p>The initializer runs during singleton initialization, so the bridge exists before any <code>@SqsListener</code> container starts resolving queue URLs. Declare one bean per bridge. Initialization is idempotent on restart (CreateTopic/CreateQueue/Subscribe are idempotent; the queue policy is overwritten, so use a dedicated fan-out queue).</p>
+<p>The bridge is enabled only when an <code>SqsClient</code> bean is present (the SQS starter is on the classpath and enabled); disable it explicitly with <code>awskotlin.sns.fanout.enabled=false</code>. For programmatic use, <code>suspend fun initializeSnsSqsFanOut(sns, sqsClient, fanOut)</code> returns an <code>SnsSqsFanOutResult</code> carrying the resolved <code>topicArn</code>, <code>queueUrl</code>, <code>queueArn</code> and <code>subscriptionArn</code>.</p>
 <h2 id="parsing-notifications">Parsing notifications<a class="headerlink" href="#parsing-notifications" title="Permanent link">&para;</a></h2>
 <p>In envelope mode, parse the body with <code>SnsNotificationParser</code> inside an SQS listener:</p>
-<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nd">@Component</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kd">class</span><span class="w"> </span><span class="nc">OrderEventListener</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="nd">@SqsListener</span><span class="p">(</span><span class="s">"order-events"</span><span class="p">)</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="kd">suspend</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">onNotification</span><span class="p">(</span><span class="n">body</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">notification</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SnsNotificationParser</span><span class="p">.</span><span class="na">parse</span><span class="p">(</span><span class="n">body</span><span class="p">)</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"</span><span class="si">${</span><span class="n">notification</span><span class="p">.</span><span class="na">type</span><span class="si">}</span><span class="s">: </span><span class="si">${</span><span class="n">notification</span><span class="p">.</span><span class="na">message</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">        </span><span class="c1">// notification also exposes messageId, topicArn, subject, timestamp,</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">        </span><span class="c1">// signature fields, unsubscribeUrl and token</span>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="p">}</span>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nd">@Component</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kd">class</span><span class="w"> </span><span class="nc">OrderEventListener</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="nd">@SqsListener</span><span class="p">(</span><span class="s">"order-events"</span><span class="p">)</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">    </span><span class="kd">suspend</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">onNotification</span><span class="p">(</span><span class="n">body</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">notification</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SnsNotificationParser</span><span class="p">.</span><span class="na">parse</span><span class="p">(</span><span class="n">body</span><span class="p">)</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"</span><span class="si">${</span><span class="n">notification</span><span class="p">.</span><span class="na">type</span><span class="si">}</span><span class="s">: </span><span class="si">${</span><span class="n">notification</span><span class="p">.</span><span class="na">message</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">        </span><span class="c1">// notification also exposes messageId, topicArn, subject, timestamp,</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">        </span><span class="c1">// signature fields, unsubscribeUrl and token</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="p">}</span>
 </span></code></pre></div>
 <p><code>SnsNotificationParser.parse</code> ignores unknown envelope fields and throws <code>SnsNotificationParseException</code> when the body is not valid JSON, the <code>Type</code> is missing or unknown, or a required field (<code>MessageId</code>, <code>TopicArn</code>, <code>Message</code>) is absent.</p>
-<p>All template operations are <code>suspend</code> functions on the AWS SDK for Kotlin's <code>SnsClient</code>; configure region, credentials, and endpoint overrides under the shared <a href="../getting-started/#configuration"><code>awskotlin.*</code> properties</a>.</p>
+<p>All operations are <code>suspend</code> functions on the AWS SDK for Kotlin's <code>SnsClient</code> and propagate SDK exceptions unchanged. Configure region, credentials, and endpoint overrides under the shared <a href="../getting-started/#configuration"><code>awskotlin.*</code> properties</a>.</p>
 
 
 
@@ -847,7 +1002,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 27, 2026 08:58:02 UTC">November 27, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 28, 2026 11:04:53 UTC">November 28, 2026</span>
   </span>
 
     

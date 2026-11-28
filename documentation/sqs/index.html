@@ -584,6 +584,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#creating-queues" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Creating queues
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#sending-messages" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -687,6 +698,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#creating-queues" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Creating queues
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#sending-messages" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -741,62 +763,166 @@
 
 <h1 id="sqs">SQS<a class="headerlink" href="#sqs" title="Permanent link">&para;</a></h1>
 <p>The <code>awskotlin-sqs-spring-boot-starter</code> auto-configures an <code>SqsTemplate</code>, registers the <code>@SqsListener</code> annotation infrastructure, and provides a <code>kotlinx.serialization</code>-based message converter.</p>
-<h2 id="sending-messages">Sending messages<a class="headerlink" href="#sending-messages" title="Permanent link">&para;</a></h2>
-<p>Scope to a queue with <code>destination(name)</code> — the name can be a queue name or URL — and call <code>send</code>:</p>
-<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nd">@Service</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kd">class</span><span class="w"> </span><span class="nc">OrderMessaging</span><span class="p">(</span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">sqs</span><span class="p">:</span><span class="w"> </span><span class="n">SqsTemplate</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="kd">suspend</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">send</span><span class="p">(</span><span class="n">event</span><span class="p">:</span><span class="w"> </span><span class="n">OrderEvent</span><span class="p">)</span><span class="w"> </span><span class="o">=</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">        </span><span class="n">sqs</span><span class="p">.</span><span class="na">destination</span><span class="p">(</span><span class="s">"orders"</span><span class="p">).</span><span class="na">send</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">    </span><span class="kd">suspend</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sendLater</span><span class="p">(</span><span class="n">event</span><span class="p">:</span><span class="w"> </span><span class="n">OrderEvent</span><span class="p">)</span><span class="w"> </span><span class="o">=</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">        </span><span class="n">sqs</span><span class="p">.</span><span class="na">destination</span><span class="p">(</span><span class="s">"orders"</span><span class="p">).</span><span class="na">send</span><span class="p">(</span><span class="n">event</span><span class="p">,</span><span class="w"> </span><span class="n">delay</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">30.</span><span class="n">seconds</span><span class="p">)</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">}</span>
+<h2 id="creating-queues">Creating queues<a class="headerlink" href="#creating-queues" title="Permanent link">&para;</a></h2>
+<p><code>queue(name).create()</code> is a direct <code>suspend</code> terminal returning <code>CreateQueueResponse</code>; the queue URL is in <code>queueUrl</code>. The selector is used as the queue name. Rich options are set as properties in an optional trailing lambda (<code>CreateQueueSpec</code> receiver). Creation is idempotent when the queue already exists with identical attributes.</p>
+<table>
+<thead>
+<tr>
+<th><code>CreateQueueSpec</code> property</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>attributes</code></td>
+<td>Queue attributes (<code>Map&lt;QueueAttributeName, String&gt;</code>), e.g. <code>VisibilityTimeout</code></td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td>Tags applied on creation (<code>Map&lt;String, String&gt;</code>)</td>
+</tr>
+</tbody>
+</table>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">queueUrl</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sqs</span><span class="p">.</span><span class="na">queue</span><span class="p">(</span><span class="s">"orders"</span><span class="p">).</span><span class="na">create</span><span class="p">().</span><span class="na">queueUrl</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="c1">// With options:</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">sqs</span><span class="p">.</span><span class="na">queue</span><span class="p">(</span><span class="s">"orders"</span><span class="p">).</span><span class="na">create</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="n">attributes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mapOf</span><span class="p">(</span><span class="n">QueueAttributeName</span><span class="p">.</span><span class="na">VisibilityTimeout</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="s">"60"</span><span class="p">)</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">}</span>
 </span></code></pre></div>
+<h2 id="sending-messages">Sending messages<a class="headerlink" href="#sending-messages" title="Permanent link">&para;</a></h2>
+<p>Scope to a queue with <code>queue(name)</code> — the name can be a queue name or URL — and call <code>send</code>. It is a <code>suspend</code> terminal that performs the request directly and returns <code>SendMessageResponse</code>. Rich options are set as properties in an optional trailing lambda on a <code>SendSpec</code> receiver:</p>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nd">@Service</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kd">class</span><span class="w"> </span><span class="nc">OrderMessaging</span><span class="p">(</span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">sqs</span><span class="p">:</span><span class="w"> </span><span class="n">SqsTemplate</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">    </span><span class="kd">suspend</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">send</span><span class="p">(</span><span class="n">event</span><span class="p">:</span><span class="w"> </span><span class="n">OrderEvent</span><span class="p">)</span><span class="w"> </span><span class="o">=</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">        </span><span class="n">sqs</span><span class="p">.</span><span class="na">queue</span><span class="p">(</span><span class="s">"orders"</span><span class="p">).</span><span class="na">send</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">    </span><span class="kd">suspend</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sendLater</span><span class="p">(</span><span class="n">event</span><span class="p">:</span><span class="w"> </span><span class="n">OrderEvent</span><span class="p">)</span><span class="w"> </span><span class="o">=</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">        </span><span class="n">sqs</span><span class="p">.</span><span class="na">queue</span><span class="p">(</span><span class="s">"orders"</span><span class="p">).</span><span class="na">send</span><span class="p">(</span><span class="n">event</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">delay</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">30.</span><span class="n">seconds</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="p">}</span>
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th><code>SendSpec</code> property</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>delay</code></td>
+<td>Delivery delay (<code>Duration?</code>, 0..900 seconds; invalid values throw <code>SqsOperationException</code>)</td>
+</tr>
+<tr>
+<td><code>messageAttributes</code></td>
+<td>Custom message attributes (<code>Map&lt;String, MessageAttributeValue&gt;?</code>)</td>
+</tr>
+<tr>
+<td><code>messageGroupId</code></td>
+<td>FIFO message group id</td>
+</tr>
+<tr>
+<td><code>messageDeduplicationId</code></td>
+<td>FIFO message deduplication id</td>
+</tr>
+</tbody>
+</table>
 <p>The payload is serialized by the configured message converter. With <code>kotlinx.serialization</code> on the classpath, <code>@Serializable</code> classes are converted to JSON automatically:</p>
-<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nd">@Serializable</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">OrderEvent</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">orderId</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">total</span><span class="p">:</span><span class="w"> </span><span class="n">BigDecimal</span><span class="p">)</span>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nd">@Serializable</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">OrderEvent</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">orderId</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">total</span><span class="p">:</span><span class="w"> </span><span class="n">BigDecimal</span><span class="p">)</span>
 </span></code></pre></div>
 <h2 id="receiving-with-sqslistener">Receiving with <code>@SqsListener</code><a class="headerlink" href="#receiving-with-sqslistener" title="Permanent link">&para;</a></h2>
 <p>Annotate a bean method with <code>@SqsListener</code> to poll a queue in the background. The message is deleted automatically when the handler returns successfully; if it throws, the message becomes visible again after the visibility timeout.</p>
-<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nd">@Component</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kd">class</span><span class="w"> </span><span class="nc">OrderListener</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="nd">@SqsListener</span><span class="p">(</span><span class="s">"orders"</span><span class="p">)</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="kd">suspend</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">onMessage</span><span class="p">(</span><span class="n">message</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">        </span><span class="c1">// handle the raw payload</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="p">}</span>
-</span></code></pre></div>
-<p>The handler parameter can be the deserialized payload type instead of <code>String</code>, and the annotation accepts multiple queues:</p>
 <div class="language-kotlin highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nd">@Component</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kd">class</span><span class="w"> </span><span class="nc">OrderListener</span><span class="p">(</span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">orders</span><span class="p">:</span><span class="w"> </span><span class="n">OrderService</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kd">class</span><span class="w"> </span><span class="nc">OrderListener</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="nd">@SqsListener</span><span class="p">(</span><span class="s">"orders"</span><span class="p">,</span><span class="w"> </span><span class="s">"orders-priority"</span><span class="p">)</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="kd">suspend</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">onOrder</span><span class="p">(</span><span class="n">event</span><span class="p">:</span><span class="w"> </span><span class="n">OrderEvent</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">        </span><span class="n">orders</span><span class="p">.</span><span class="na">process</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="nd">@SqsListener</span><span class="p">(</span><span class="s">"orders"</span><span class="p">)</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="kd">suspend</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">onMessage</span><span class="p">(</span><span class="n">message</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">        </span><span class="c1">// handle the raw payload</span>
 </span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">    </span><span class="p">}</span>
 </span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="p">}</span>
 </span></code></pre></div>
-<h2 id="manual-receive-and-acknowledgement">Manual receive and acknowledgement<a class="headerlink" href="#manual-receive-and-acknowledgement" title="Permanent link">&para;</a></h2>
-<p>For pull-style consumption, use the destination operations directly. <code>receive</code> fetches a single message (or <code>null</code> when the queue is empty) and converts its body to the target type:</p>
-<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">queue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sqs</span><span class="p">.</span><span class="na">destination</span><span class="p">(</span><span class="s">"orders"</span><span class="p">)</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="kd">val</span><span class="w"> </span><span class="nv">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">queue</span><span class="p">.</span><span class="na">receive</span><span class="o">&lt;</span><span class="n">OrderEvent</span><span class="o">&gt;</span><span class="p">(</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="n">timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10.</span><span class="n">seconds</span><span class="p">,</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">    </span><span class="n">acknowledgement</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SqsAcknowledgementMode</span><span class="p">.</span><span class="na">MANUAL</span><span class="p">,</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="p">)</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">message</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">    </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">        </span><span class="n">process</span><span class="p">(</span><span class="n">message</span><span class="p">.</span><span class="na">payload</span><span class="p">)</span>
-</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">        </span><span class="n">queue</span><span class="p">.</span><span class="na">acknowledge</span><span class="p">(</span><span class="n">message</span><span class="p">)</span><span class="w">   </span><span class="c1">// delete on success</span>
-</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">Exception</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="w">        </span><span class="n">queue</span><span class="p">.</span><span class="na">reject</span><span class="p">(</span><span class="n">message</span><span class="p">)</span><span class="w">        </span><span class="c1">// make visible again immediately</span>
-</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="p">}</span>
+<p>The handler parameter can be the deserialized payload type instead of <code>String</code>, and the annotation accepts multiple queues:</p>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nd">@Component</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kd">class</span><span class="w"> </span><span class="nc">OrderListener</span><span class="p">(</span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">orders</span><span class="p">:</span><span class="w"> </span><span class="n">OrderService</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="nd">@SqsListener</span><span class="p">(</span><span class="s">"orders"</span><span class="p">,</span><span class="w"> </span><span class="s">"orders-priority"</span><span class="p">)</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">    </span><span class="kd">suspend</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">onOrder</span><span class="p">(</span><span class="n">event</span><span class="p">:</span><span class="w"> </span><span class="n">OrderEvent</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">        </span><span class="n">orders</span><span class="p">.</span><span class="na">process</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="p">}</span>
 </span></code></pre></div>
-<p>With the default <code>SqsAcknowledgementMode.AUTO</code>, the message is deleted right after successful conversion; conversion failures never delete it. The returned <code>SqsMessage</code> also carries the raw <code>body</code>, <code>messageId</code>, <code>receiptHandle</code>, and message attributes.</p>
-<p>All operations are <code>suspend</code> functions on the AWS SDK for Kotlin's <code>SqsClient</code>; configure region, credentials, and endpoint overrides under the shared <a href="../getting-started/#configuration"><code>awskotlin.*</code> properties</a>.</p>
+<h2 id="manual-receive-and-acknowledgement">Manual receive and acknowledgement<a class="headerlink" href="#manual-receive-and-acknowledgement" title="Permanent link">&para;</a></h2>
+<p>For pull-style consumption, use the queue operations directly. <code>receive&lt;T&gt; { ... }</code> returns a <code>ReceiveSpec&lt;T&gt;</code> configured by an optional trailing lambda; no request is made until you call a terminal. Pick the output shape with the terminal:</p>
+<table>
+<thead>
+<tr>
+<th>Terminal</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>single()</code></td>
+<td>One <code>SqsMessage&lt;T&gt;</code>; throws <code>NoSuchElementException</code> when the queue is empty</td>
+</tr>
+<tr>
+<td><code>singleOrNull()</code></td>
+<td>One <code>SqsMessage&lt;T&gt;</code>, or <code>null</code> when the queue is empty</td>
+</tr>
+<tr>
+<td><code>list()</code></td>
+<td>Up to <code>maxMessages</code> messages (<code>List&lt;SqsMessage&lt;T&gt;&gt;</code>, may be empty)</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th><code>ReceiveSpec</code> property</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>timeout</code></td>
+<td>Long-poll wait time (<code>Duration</code>, default 10 seconds, clamped to 0..20; negative throws <code>SqsOperationException</code>)</td>
+</tr>
+<tr>
+<td><code>acknowledgement</code></td>
+<td><code>SqsAcknowledgementMode.AUTO</code> (default) or <code>MANUAL</code></td>
+</tr>
+<tr>
+<td><code>maxMessages</code></td>
+<td>Batch size for <code>list()</code> (1..10, default 10)</td>
+</tr>
+<tr>
+<td><code>visibilityTimeout</code></td>
+<td>Visibility timeout applied to received messages (<code>Duration?</code>)</td>
+</tr>
+</tbody>
+</table>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">queue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sqs</span><span class="p">.</span><span class="na">queue</span><span class="p">(</span><span class="s">"orders"</span><span class="p">)</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kd">val</span><span class="w"> </span><span class="nv">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">queue</span><span class="p">.</span><span class="na">receive</span><span class="o">&lt;</span><span class="n">OrderEvent</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="n">timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10.</span><span class="n">seconds</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="n">acknowledgement</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SqsAcknowledgementMode</span><span class="p">.</span><span class="na">MANUAL</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="p">}.</span><span class="na">singleOrNull</span><span class="p">()</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">message</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">    </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">        </span><span class="n">process</span><span class="p">(</span><span class="n">message</span><span class="p">.</span><span class="na">payload</span><span class="p">)</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">        </span><span class="n">queue</span><span class="p">.</span><span class="na">acknowledge</span><span class="p">(</span><span class="n">message</span><span class="p">)</span><span class="w">   </span><span class="c1">// delete on success</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">Exception</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="w">        </span><span class="n">queue</span><span class="p">.</span><span class="na">reject</span><span class="p">(</span><span class="n">message</span><span class="p">)</span><span class="w">        </span><span class="c1">// make visible again immediately</span>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="p">}</span>
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>
+</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="kd">val</span><span class="w"> </span><span class="nv">batch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">queue</span><span class="p">.</span><span class="na">receive</span><span class="o">&lt;</span><span class="n">OrderEvent</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">maxMessages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5</span><span class="w"> </span><span class="p">}.</span><span class="na">list</span><span class="p">()</span>
+</span></code></pre></div>
+<p>An empty receive is a normal SQS outcome (the SDK's <code>ReceiveMessage</code> response carries an optional message list), so <code>singleOrNull()</code> returning <code>null</code> is the idiomatic default; use <code>single()</code> when an empty queue should be treated as an error.</p>
+<p>With the default <code>SqsAcknowledgementMode.AUTO</code>, each message is deleted right after successful conversion; conversion failures never delete any message. The returned <code>SqsMessage</code> also carries the raw <code>body</code>, <code>messageId</code>, <code>receiptHandle</code>, and message attributes.</p>
+<p>The terminal operations (<code>send</code>, <code>single()</code>, <code>singleOrNull()</code>, <code>list()</code>, <code>acknowledge</code>, <code>reject</code>) are <code>suspend</code> functions on the AWS SDK for Kotlin's <code>SqsClient</code>; configure region, credentials, and endpoint overrides under the shared <a href="../getting-started/#configuration"><code>awskotlin.*</code> properties</a>.</p>
 
 
 
@@ -819,7 +945,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 27, 2026 08:58:02 UTC">November 27, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 28, 2026 11:04:53 UTC">November 28, 2026</span>
   </span>
 
     
