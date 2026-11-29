@@ -2,23 +2,23 @@
 
 The `awskotlin-sqs-spring-boot-starter` auto-configures an `SqsTemplate`, registers the `@SqsListener` annotation infrastructure, and provides a `kotlinx.serialization`-based message converter.
 
-Every operation follows the same shape: scope to a queue, then either a direct `suspend` terminal (for one-shot calls without options) or a **fluent spec** — a factory returning an accumulating spec whose options are chained methods, finished with an outcome-shaped terminal. There is no `build()`, no generic `execute()`, and no property-assignment lambdas.
+Every operation follows the same shape: scope to a queue, then either a direct `suspend` terminal (for one-shot calls; rich options are set by calling the option methods in an optional trailing lambda) or a **fluent spec** (for reads, where several outcomes exist — options are chained methods, finished with an outcome-shaped terminal). There is no `build()`, no generic `execute()`, and no property-assignment lambdas.
 
 ```kotlin
 @Service
 class OrderMessaging(private val sqs: SqsTemplate) {
 
     suspend fun send(event: OrderEvent) =
-        sqs.queue("orders").message(event).send()
+        sqs.queue("orders").send(event)
 
     suspend fun sendLater(event: OrderEvent) =
-        sqs.queue("orders").message(event).delay(30.seconds).send()
+        sqs.queue("orders").send(event) { delay(30.seconds) }
 }
 ```
 
 ## Creating queues
 
-Create queues with `sqs.createQueue(name)` — a fluent `CreateQueueSpec` on the template (the counterpart of SNS's `createTopic`). Options are chained methods and `send()` creates the queue, returning `CreateQueueResult` with the non-null `queueUrl`. Creation is idempotent when the queue already exists with identical attributes.
+Create queues with `sqs.createQueue(name)` — a direct suspend terminal on the template (the counterpart of SNS's `createTopic`). Options are set by calling the option methods in the optional trailing lambda; the call returns `CreateQueueResult` with the non-null `queueUrl`. Creation is idempotent when the queue already exists with identical attributes.
 
 | `CreateQueueSpec` option | Description |
 |--------------------------|-------------|
@@ -26,19 +26,19 @@ Create queues with `sqs.createQueue(name)` — a fluent `CreateQueueSpec` on the
 | `tags(values)` | Tags applied on creation (`Map<String, String>`) |
 
 ```kotlin
-val queueUrl = sqs.createQueue("orders").send().queueUrl
+val queueUrl = sqs.createQueue("orders").queueUrl
 
 // With options:
-sqs.createQueue("orders")
-    .attributes(mapOf(QueueAttributeName.VisibilityTimeout to "60"))
-    .send()
+sqs.createQueue("orders") {
+    attributes(mapOf(QueueAttributeName.VisibilityTimeout to "60"))
+}
 ```
 
 For the resolved URL of an existing queue, use `queue.url()` (throws `SqsQueueNotFoundException` when absent); `queue.exists()` maps that case to `false`.
 
 ## Sending messages
 
-Scope to a queue with `queue(name)` — the name can be a queue name or URL — and call `message(payload)` to obtain a `SendSpec`. Options are chained methods; the suspend terminal `send()` performs the request and returns `SendResult(messageId, sequenceNumber)`:
+Scope to a queue with `queue(name)` — the name can be a queue name or URL — and call `send(payload)`. It is a direct suspend terminal returning `SendResult(messageId, sequenceNumber)`; options are set by calling the option methods in the optional trailing lambda:
 
 | `SendSpec` option | Description |
 |-------------------|-------------|

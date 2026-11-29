@@ -1,6 +1,6 @@
 # Secrets Manager
 
-The `awskotlin-secrets-manager-spring-boot-starter` auto-configures a `SecretsManagerTemplate`. Scope operations to a secret with `secret(secretId)`, then read or manage it through fluent specs — options are chained methods, terminals are outcome-shaped. There is no `build()`, no generic `execute()`, and no property-assignment lambdas.
+The `awskotlin-secrets-manager-spring-boot-starter` auto-configures a `SecretsManagerTemplate`. Scope operations to a secret with `secret(secretId)`, then read or manage it: reads go through a spec with outcome-shaped terminals, writes are direct suspend terminals whose options are set by calling the option methods in an optional trailing lambda. There is no `build()`, no generic `execute()`, and no property-assignment lambdas.
 
 ```kotlin
 @Service
@@ -41,9 +41,9 @@ val oldValue = secret.get().versionId("v-1").string()
 | Operation | Description |
 |-----------|-------------|
 | `get()` | Returns a fluent `GetSecretSpec`; call `string()` or `bytes()` |
-| `create(secretValue)` | Returns a fluent `CreateSecretSpec`; call `send()` |
-| `update(secretValue)` | Returns a fluent `UpdateSecretSpec`; call `send()` |
-| `delete()` | Returns a fluent `DeleteSecretSpec`; call `send()` |
+| `create(secretValue)` | Suspend; creates the secret. Options set by calling methods in the optional trailing lambda |
+| `update(secretValue)` | Suspend; updates the secret value. Options set by calling methods in the optional trailing lambda |
+| `delete()` | Suspend; deletes the secret. Options set by calling methods in the optional trailing lambda |
 
 `CreateSecretSpec` options:
 
@@ -53,20 +53,20 @@ val oldValue = secret.get().versionId("v-1").string()
 | `kmsKeyId(keyId)` | The KMS key used to encrypt the secret |
 | `forceOverwriteReplicaSecret(force)` | Allows overwriting an existing replica secret; when unset the SDK default (`false`) applies |
 
-`send()` returns `CreateSecretResult(arn, name, versionId)`:
+The call returns `CreateSecretResult(arn, name, versionId)`:
 
 ```kotlin
-secret.create("initial-value")
-    .description("Payments API key")
-    .kmsKeyId("alias/payments")
-    .forceOverwriteReplicaSecret(true)
-    .send()
+secret.create("initial-value") {
+    description("Payments API key")
+    kmsKeyId("alias/payments")
+    forceOverwriteReplicaSecret(true)
+}
 ```
 
-`UpdateSecretSpec` options: `description(...)` and `kmsKeyId(...)`; `send()` returns `UpdateSecretResult(arn, name, versionId)`:
+`UpdateSecretSpec` options: `description(...)` and `kmsKeyId(...)`; the call returns `UpdateSecretResult(arn, name, versionId)`:
 
 ```kotlin
-secret.update("new-value").description("Rotated payments API key").send()
+secret.update("new-value") { description("Rotated payments API key") }
 ```
 
 `DeleteSecretSpec` options:
@@ -76,14 +76,14 @@ secret.update("new-value").description("Rotated payments API key").send()
 | `forceDeleteWithoutRecovery(force = true)` | Deletes immediately, without the recovery window |
 | `recoveryWindowInDays(days)` | Sets the recovery window (in days) during which the secret can be restored |
 
-`send()` returns `DeleteSecretResult(arn, name, deletionDate)`:
+The call returns `DeleteSecretResult(arn, name, deletionDate)`:
 
 ```kotlin
 // Remove immediately, without the recovery window:
-secret.delete().forceDeleteWithoutRecovery().send()
+secret.delete { forceDeleteWithoutRecovery() }
 
 // Or schedule deletion with a recovery window:
-secret.delete().recoveryWindowInDays(7).send()
+secret.delete { recoveryWindowInDays(7) }
 ```
 
 The `secretId` can be a secret name or its full ARN. All requests execute on the AWS SDK for Kotlin's `SecretsManagerClient` and SDK exceptions propagate unchanged (e.g. `ResourceNotFoundException` for a missing secret); configure region, credentials, and endpoint overrides under the shared [`awskotlin.*` properties](getting-started.md#configuration).

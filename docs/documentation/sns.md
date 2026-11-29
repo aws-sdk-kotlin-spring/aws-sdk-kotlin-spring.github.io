@@ -2,30 +2,30 @@
 
 The `awskotlin-sns-spring-boot-starter` auto-configures an `SnsTemplate` for publishing and subscription management, plus a parser for the SNS notification envelope delivered through SNS → SQS fan-out.
 
-Every operation follows the same shape: scope, then either a direct `suspend` terminal (for one-shot calls without options) or a **fluent spec** — a factory returning an accumulating spec whose options are chained methods, finished with an outcome-shaped terminal. There is no `build()`, no generic `execute()`, and no property-assignment lambdas.
+Every operation follows the same shape: scope, then a direct `suspend` terminal — rich options are set by calling the option methods in an optional trailing lambda. There is no `build()`, no generic `execute()`, and no property-assignment lambdas.
 
 ```kotlin
 @Service
 class OrderEvents(private val sns: SnsTemplate) {
 
     suspend fun announce(message: String) =
-        sns.topic("order-events").publish(message).subject("New order").send()
+        sns.topic("order-events").publish(message) { subject("New order") }
 }
 ```
 
 ## Creating topics
 
-`sns.createTopic(name)` returns a fluent `CreateTopicSpec`; the suspend terminal `send()` creates the topic and returns its ARN directly. Creation is idempotent for an existing topic name.
+`sns.createTopic(name)` is a direct suspend terminal that creates the topic and returns its ARN; options are set by calling the option methods in the optional trailing lambda. Creation is idempotent for an existing topic name.
 
 | `CreateTopicSpec` option | Description |
 |--------------------------|-------------|
 | `attributes(values)` | Topic attributes (`Map<String, String>`), e.g. `FifoTopic` to `true` |
 
 ```kotlin
-val topicArn = sns.createTopic("order-events").send()
+val topicArn = sns.createTopic("order-events")
 
 // A FIFO topic:
-sns.createTopic("order-events.fifo").attributes(mapOf("FifoTopic" to "true")).send()
+sns.createTopic("order-events.fifo") { attributes(mapOf("FifoTopic" to "true")) }
 ```
 
 ## Publishing
@@ -54,8 +54,8 @@ sns.topic("order-events").publish("hello").send()
 
 | Operation | Description |
 |-----------|-------------|
-| `publish(message)` | Returns a fluent `PublishSpec`; call `send()` to publish |
-| `subscribe(protocol, endpoint)` | Returns a fluent `SubscribeSpec` for subscribing an endpoint for a protocol such as `email`, `sqs`, or `https`; call `send()` |
+| `publish(message)` | Suspend; publishes the message. Options set by calling methods in the optional trailing lambda |
+| `subscribe(protocol, endpoint)` | Suspend; subscribes an endpoint for a protocol such as `email`, `sqs`, or `https`. Options set by calling methods in the optional trailing lambda |
 | `delete()` | Deletes the topic (direct `suspend` call) |
 
 `subscribe(protocol, endpoint)` options:
@@ -66,7 +66,7 @@ sns.topic("order-events").publish("hello").send()
 | `attributes(values)` | Subscription attributes (`Map<String, String>`), e.g. a filter policy |
 | `returnSubscriptionArn(returnArn)` | Controls whether the response returns the subscription ARN immediately |
 
-`send()` returns the subscription ARN, which may be the literal `"pending confirmation"` for endpoints that require confirmation.
+The call returns the subscription ARN, which may be the literal `"pending confirmation"` for endpoints that require confirmation.
 
 The template also exposes `sns.unsubscribe(subscriptionArn)` to remove a subscription.
 
@@ -75,8 +75,8 @@ The template also exposes `sns.unsubscribe(subscriptionArn)` to remove a subscri
 `subscribe("sqs", queueArn)` wires a queue to the topic. The queue must exist and its policy must allow the topic to send to it (`sqs:SendMessage` with an `aws:SourceArn` condition on the topic).
 
 ```kotlin
-sns.topic(topicArn).subscribe("sqs", queueArn).rawMessageDelivery(false).send()  // envelope mode
-sns.topic(topicArn).subscribe("sqs", queueArn).rawMessageDelivery(true).send()   // raw mode
+sns.topic(topicArn).subscribe("sqs", queueArn) { rawMessageDelivery(false) }  // envelope mode
+sns.topic(topicArn).subscribe("sqs", queueArn) { rawMessageDelivery(true) }   // raw mode
 ```
 
 - **Envelope mode** (`rawMessageDelivery(false)`, the SNS default): SQS listeners receive the SNS JSON envelope as a `String` body.
