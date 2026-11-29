@@ -2,46 +2,50 @@
 
 The `awskotlin-sqs-spring-boot-starter` auto-configures an `SqsTemplate`, registers the `@SqsListener` annotation infrastructure, and provides a `kotlinx.serialization`-based message converter.
 
-## Creating queues
-
-`queue(name).create()` is a direct `suspend` terminal returning `CreateQueueResponse`; the queue URL is in `queueUrl`. The selector is used as the queue name. Rich options are set as properties in an optional trailing lambda (`CreateQueueSpec` receiver). Creation is idempotent when the queue already exists with identical attributes.
-
-| `CreateQueueSpec` property | Description |
-|----------------------------|-------------|
-| `attributes` | Queue attributes (`Map<QueueAttributeName, String>`), e.g. `VisibilityTimeout` |
-| `tags` | Tags applied on creation (`Map<String, String>`) |
-
-```kotlin
-val queueUrl = sqs.queue("orders").create().queueUrl
-
-// With options:
-sqs.queue("orders").create() {
-    attributes = mapOf(QueueAttributeName.VisibilityTimeout to "60")
-}
-```
-
-## Sending messages
-
-Scope to a queue with `queue(name)` — the name can be a queue name or URL — and call `send`. It is a `suspend` terminal that performs the request directly and returns `SendMessageResponse`. Rich options are set as properties in an optional trailing lambda on a `SendSpec` receiver:
+Every operation follows the same shape: scope to a queue, then either a direct `suspend` terminal (for one-shot calls without options) or a **fluent spec** — a factory returning an accumulating spec whose options are chained methods, finished with an outcome-shaped terminal. There is no `build()`, no generic `execute()`, and no property-assignment lambdas.
 
 ```kotlin
 @Service
 class OrderMessaging(private val sqs: SqsTemplate) {
 
     suspend fun send(event: OrderEvent) =
-        sqs.queue("orders").send(event)
+        sqs.queue("orders").message(event).send()
 
     suspend fun sendLater(event: OrderEvent) =
-        sqs.queue("orders").send(event) { delay = 30.seconds }
+        sqs.queue("orders").message(event).delay(30.seconds).send()
 }
 ```
 
-| `SendSpec` property | Description |
-|---------------------|-------------|
-| `delay` | Delivery delay (`Duration?`, 0..900 seconds; invalid values throw `SqsOperationException`) |
-| `messageAttributes` | Custom message attributes (`Map<String, MessageAttributeValue>?`) |
-| `messageGroupId` | FIFO message group id |
-| `messageDeduplicationId` | FIFO message deduplication id |
+## Creating queues
+
+`queue(name).create()` returns a fluent `CreateQueueSpec`; the selector is used as the queue name. Options are chained methods and `send()` creates the queue, returning `CreateQueueResult` with the non-null `queueUrl`. Creation is idempotent when the queue already exists with identical attributes.
+
+| `CreateQueueSpec` option | Description |
+|--------------------------|-------------|
+| `attributes(values)` | Queue attributes (`Map<QueueAttributeName, String>`), e.g. `VisibilityTimeout` |
+| `tags(values)` | Tags applied on creation (`Map<String, String>`) |
+
+```kotlin
+val queueUrl = sqs.queue("orders").create().send().queueUrl
+
+// With options:
+sqs.queue("orders").create()
+    .attributes(mapOf(QueueAttributeName.VisibilityTimeout to "60"))
+    .send()
+```
+
+For the resolved URL of an existing queue, use `queue.url()` (throws `SqsQueueNotFoundException` when absent); `queue.exists()` maps that case to `false`.
+
+## Sending messages
+
+Scope to a queue with `queue(name)` — the name can be a queue name or URL — and call `message(payload)` to obtain a `SendSpec`. Options are chained methods; the suspend terminal `send()` performs the request and returns `SendResult(messageId, sequenceNumber)`:
+
+| `SendSpec` option | Description |
+|-------------------|-------------|
+| `delay(duration)` | Delivery delay (`Duration`, 0..900 seconds; invalid values throw `SqsOperationException`) |
+| `messageAttributes(values)` | Custom message attributes (`Map<String, MessageAttributeValue>`) |
+| `messageGroupId(id)` | FIFO message group id |
+| `messageDeduplicationId(id)` | FIFO message deduplication id |
 
 The payload is serialized by the configured message converter. With `kotlinx.serialization` on the classpath, `@Serializable` classes are converted to JSON automatically:
 
@@ -80,28 +84,30 @@ class OrderListener(private val orders: OrderService) {
 
 ## Manual receive and acknowledgement
 
-For pull-style consumption, use the queue operations directly. `receive<T> { ... }` returns a `ReceiveSpec<T>` configured by an optional trailing lambda; no request is made until you call a terminal. Pick the output shape with the terminal:
+For pull-style consumption, use the queue operations directly. `receive<T>()` returns a `ReceiveSpec<T>`; options are chained methods and no request is made until you call a terminal. Pick the output shape with the terminal:
 
 | Terminal | Result |
 |----------|--------|
 | `single()` | One `SqsMessage<T>`; throws `NoSuchElementException` when the queue is empty |
 | `singleOrNull()` | One `SqsMessage<T>`, or `null` when the queue is empty |
 | `list()` | Up to `maxMessages` messages (`List<SqsMessage<T>>`, may be empty) |
+| `flow()` | A cold `Flow<SqsMessage<T>>` that polls until an empty poll, then completes |
 
-| `ReceiveSpec` property | Description |
-|------------------------|-------------|
-| `timeout` | Long-poll wait time (`Duration`, default 10 seconds, clamped to 0..20; negative throws `SqsOperationException`) |
-| `acknowledgement` | `SqsAcknowledgementMode.AUTO` (default) or `MANUAL` |
-| `maxMessages` | Batch size for `list()` (1..10, default 10) |
-| `visibilityTimeout` | Visibility timeout applied to received messages (`Duration?`) |
+| `ReceiveSpec` option | Description |
+|----------------------|-------------|
+| `timeout(duration)` | Long-poll wait time (`Duration`, default 10 seconds, clamped to 0..20; negative throws `SqsOperationException`) |
+| `acknowledgement(mode)` | `SqsAcknowledgementMode.AUTO` (default) or `MANUAL` |
+| `maxMessages(count)` | Batch size per poll (1..10, default 10) |
+| `visibilityTimeout(duration)` | Visibility timeout applied to received messages |
+| `onConversionError(policy)` | `ConversionErrorPolicy.FAIL` (default) or `SKIP` |
 
 ```kotlin
 val queue = sqs.queue("orders")
 
-val message = queue.receive<OrderEvent> {
-    timeout = 10.seconds
-    acknowledgement = SqsAcknowledgementMode.MANUAL
-}.singleOrNull()
+val message = queue.receive<OrderEvent>()
+    .timeout(10.seconds)
+    .acknowledgement(SqsAcknowledgementMode.MANUAL)
+    .singleOrNull()
 if (message != null) {
     try {
         process(message.payload)
@@ -111,11 +117,33 @@ if (message != null) {
     }
 }
 
-val batch = queue.receive<OrderEvent> { maxMessages = 5 }.list()
+val batch = queue.receive<OrderEvent>().maxMessages(5).list()
 ```
 
 An empty receive is a normal SQS outcome (the SDK's `ReceiveMessage` response carries an optional message list), so `singleOrNull()` returning `null` is the idiomatic default; use `single()` when an empty queue should be treated as an error.
 
 With the default `SqsAcknowledgementMode.AUTO`, each message is deleted right after successful conversion; conversion failures never delete any message. The returned `SqsMessage` also carries the raw `body`, `messageId`, `receiptHandle`, and message attributes.
 
-The terminal operations (`send`, `single()`, `singleOrNull()`, `list()`, `acknowledge`, `reject`) are `suspend` functions on the AWS SDK for Kotlin's `SqsClient`; configure region, credentials, and endpoint overrides under the shared [`awskotlin.*` properties](getting-started.md#configuration).
+### Tolerant conversion with `SKIP`
+
+By default a body that fails to convert throws `SqsMessageConversionException` (and deletes nothing). With `onConversionError(SKIP)`, failed messages are dropped from the results and left in the queue — so one bad body cannot poison a poll:
+
+```kotlin
+val good = queue.receive<OrderEvent>()
+    .onConversionError(ConversionErrorPolicy.SKIP)
+    .list()
+```
+
+### Batch acknowledgement
+
+`acknowledge(messages)` deletes a list of messages in a single batch request and throws `SqsOperationException` naming the failed entries when SQS reports partial failures:
+
+```kotlin
+val messages = queue.receive<OrderEvent>()
+    .acknowledgement(SqsAcknowledgementMode.MANUAL)
+    .list()
+// process ...
+queue.acknowledge(messages)
+```
+
+The terminal operations (`send()`, `single()`, `singleOrNull()`, `list()`, `acknowledge`, `reject`, `url`, `exists`) are `suspend` functions on the AWS SDK for Kotlin's `SqsClient`; configure region, credentials, and endpoint overrides under the shared [`awskotlin.*` properties](getting-started.md#configuration).
