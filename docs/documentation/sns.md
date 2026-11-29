@@ -78,7 +78,7 @@ sns.topic(topicArn).subscribe("sqs", queueArn, true)   // raw mode
 - **Envelope mode** (`rawMessageDelivery(false)`, the SNS default): SQS listeners receive the SNS JSON envelope as a `String` body.
 - **Raw mode** (`rawMessageDelivery(true)`): the envelope is bypassed and the queue receives the published message body unchanged.
 
-Setting `rawMessageDelivery` performs a second request (`SetSubscriptionAttributes`) after the subscribe call; it throws `OperationException` if the subscribe response carries no subscription ARN.
+Setting `rawMessageDelivery` performs a second request (`SetSubscriptionAttributes`) after the subscribe call; it throws `SnsException` if the subscribe response carries no subscription ARN.
 
 ### Declarative fan-out (topic + queue pair)
 
