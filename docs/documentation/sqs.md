@@ -34,7 +34,7 @@ sqs.createQueue("orders") {
 }
 ```
 
-For the resolved URL of an existing queue, use `queue.url()` (throws `SqsQueueNotFoundException` when absent); `queue.exists()` maps that case to `false`.
+For the resolved URL of an existing queue, use `queue.url()` (throws `QueueNotFoundException` when absent); `queue.exists()` maps that case to `false`.
 
 ## Sending messages
 
@@ -46,7 +46,7 @@ Scope to a queue with `queue(name)` — the name can be a queue name or URL — 
 | `messageGroupId(id)` | FIFO message group id |
 | `messageDeduplicationId(id)` | FIFO message deduplication id |
 
-Delivery delay: `send(event, 30.seconds)` (0..900 seconds; invalid values throw `SqsOperationException`).
+Delivery delay: `send(event, 30.seconds)` (0..900 seconds; invalid values throw `OperationException`).
 
 The payload is serialized by the configured message converter. With `kotlinx.serialization` on the classpath, `@Serializable` classes are converted to JSON automatically:
 
@@ -96,7 +96,7 @@ For pull-style consumption, use the queue operations directly. `receive<T>()` re
 
 | `ReceiveSpec` option | Description |
 |----------------------|-------------|
-| `timeout(duration)` | Long-poll wait time (`Duration`, default 10 seconds, clamped to 0..20; negative throws `SqsOperationException`) |
+| `timeout(duration)` | Long-poll wait time (`Duration`, default 10 seconds, clamped to 0..20; negative throws `OperationException`) |
 | `acknowledgement(mode)` | `SqsAcknowledgementMode.AUTO` (default) or `MANUAL` |
 | `maxMessages(count)` | Batch size per poll (1..10, default 10) |
 | `visibilityTimeout(duration)` | Visibility timeout applied to received messages |
@@ -127,7 +127,7 @@ With the default `SqsAcknowledgementMode.AUTO`, each message is deleted right af
 
 ### Tolerant conversion with `SKIP`
 
-By default a body that fails to convert throws `SqsMessageConversionException` (and deletes nothing). With `onConversionError(SKIP)`, failed messages are dropped from the results and left in the queue — so one bad body cannot poison a poll:
+By default a body that fails to convert throws `MessageConversionException` (and deletes nothing). With `onConversionError(SKIP)`, failed messages are dropped from the results and left in the queue — so one bad body cannot poison a poll:
 
 ```kotlin
 val good = queue.receive<OrderEvent>()
@@ -137,7 +137,7 @@ val good = queue.receive<OrderEvent>()
 
 ### Batch acknowledgement
 
-`acknowledge(messages)` deletes a list of messages in a single batch request and throws `SqsOperationException` naming the failed entries when SQS reports partial failures:
+`acknowledge(messages)` deletes a list of messages in a single batch request and throws `OperationException` naming the failed entries when SQS reports partial failures:
 
 ```kotlin
 val messages = queue.receive<OrderEvent>()

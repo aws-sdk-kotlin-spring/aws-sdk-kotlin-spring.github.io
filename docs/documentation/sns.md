@@ -30,7 +30,7 @@ sns.createTopic("order-events.fifo") { attributes(mapOf("FifoTopic" to "true")) 
 
 ## Publishing
 
-Scope to a topic with `topic(nameOrArn)` — the selector accepts a topic **name or ARN**; names are resolved lazily via `ListTopics` (an unresolvable name throws `SnsTopicNotFoundException`). `publish(message, subject)` is a direct `suspend` terminal returning `PublishResult(messageId, sequenceNumber)`. The common `subject` is a direct parameter; the remaining options are set by calling the option methods in the optional trailing lambda:
+Scope to a topic with `topic(nameOrArn)` — the selector accepts a topic **name or ARN**; names are resolved lazily via `ListTopics` (an unresolvable name throws `TopicNotFoundException`). `publish(message, subject)` is a direct `suspend` terminal returning `PublishResult(messageId, sequenceNumber)`. The common `subject` is a direct parameter; the remaining options are set by calling the option methods in the optional trailing lambda:
 
 | `PublishSpec` option | Description |
 |----------------------|-------------|
@@ -78,7 +78,7 @@ sns.topic(topicArn).subscribe("sqs", queueArn, true)   // raw mode
 - **Envelope mode** (`rawMessageDelivery(false)`, the SNS default): SQS listeners receive the SNS JSON envelope as a `String` body.
 - **Raw mode** (`rawMessageDelivery(true)`): the envelope is bypassed and the queue receives the published message body unchanged.
 
-Setting `rawMessageDelivery` performs a second request (`SetSubscriptionAttributes`) after the subscribe call; it throws `IllegalStateException` if the subscribe response carries no subscription ARN.
+Setting `rawMessageDelivery` performs a second request (`SetSubscriptionAttributes`) after the subscribe call; it throws `OperationException` if the subscribe response carries no subscription ARN.
 
 ### Declarative fan-out (topic + queue pair)
 
@@ -124,4 +124,4 @@ class OrderEventListener {
 
 `SnsNotificationParser.parse` ignores unknown envelope fields and throws `SnsNotificationParseException` when the body is not valid JSON, the `Type` is missing or unknown, or a required field (`MessageId`, `TopicArn`, `Message`) is absent.
 
-All operations are `suspend` functions on the AWS SDK for Kotlin's `SnsClient` and propagate SDK exceptions unchanged; an unresolvable topic name throws `SnsTopicNotFoundException`. Configure region, credentials, and endpoint overrides under the shared [`awskotlin.*` properties](getting-started.md#configuration).
+All operations are `suspend` functions on the AWS SDK for Kotlin's `SnsClient` and propagate SDK exceptions unchanged; an unresolvable topic name throws `TopicNotFoundException`. Configure region, credentials, and endpoint overrides under the shared [`awskotlin.*` properties](getting-started.md#configuration).
