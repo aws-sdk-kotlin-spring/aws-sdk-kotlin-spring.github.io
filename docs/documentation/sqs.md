@@ -18,7 +18,7 @@ class OrderMessaging(private val sqs: SqsTemplate) {
 
 ## Creating queues
 
-`queue(name).create()` returns a fluent `CreateQueueSpec`; the selector is used as the queue name. Options are chained methods and `send()` creates the queue, returning `CreateQueueResult` with the non-null `queueUrl`. Creation is idempotent when the queue already exists with identical attributes.
+Create queues with `sqs.createQueue(name)` — a fluent `CreateQueueSpec` on the template (the counterpart of SNS's `createTopic`). Options are chained methods and `send()` creates the queue, returning `CreateQueueResult` with the non-null `queueUrl`. Creation is idempotent when the queue already exists with identical attributes.
 
 | `CreateQueueSpec` option | Description |
 |--------------------------|-------------|
@@ -26,10 +26,10 @@ class OrderMessaging(private val sqs: SqsTemplate) {
 | `tags(values)` | Tags applied on creation (`Map<String, String>`) |
 
 ```kotlin
-val queueUrl = sqs.queue("orders").create().send().queueUrl
+val queueUrl = sqs.createQueue("orders").send().queueUrl
 
 // With options:
-sqs.queue("orders").create()
+sqs.createQueue("orders")
     .attributes(mapOf(QueueAttributeName.VisibilityTimeout to "60"))
     .send()
 ```
