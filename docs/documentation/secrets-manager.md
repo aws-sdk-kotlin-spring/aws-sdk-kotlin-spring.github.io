@@ -41,46 +41,43 @@ val oldValue = secret.get().versionId("v-1").string()
 | Operation | Description |
 |-----------|-------------|
 | `get()` | Returns a fluent `GetSecretSpec`; call `string()` or `bytes()` |
-| `create(secretValue)` | Suspend; creates the secret. Options set by calling methods in the optional trailing lambda |
-| `update(secretValue)` | Suspend; updates the secret value. Options set by calling methods in the optional trailing lambda |
-| `delete()` | Suspend; deletes the secret. Options set by calling methods in the optional trailing lambda |
+| `create(secretValue, description)` | Suspend; creates the secret. The common `description` is a direct parameter; other options are set by calling methods in the optional trailing lambda |
+| `update(secretValue, description)` | Suspend; updates the secret value. The common `description` is a direct parameter; other options are set by calling methods in the optional trailing lambda |
+| `delete(forceDeleteWithoutRecovery)` | Suspend; deletes the secret. The common `forceDeleteWithoutRecovery` is a direct parameter; other options are set by calling methods in the optional trailing lambda |
 
-`CreateSecretSpec` options:
+`CreateSecretSpec` options (besides the direct `description` parameter):
 
 | Option | Description |
 |--------|-------------|
-| `description(description)` | The secret description |
 | `kmsKeyId(keyId)` | The KMS key used to encrypt the secret |
 | `forceOverwriteReplicaSecret(force)` | Allows overwriting an existing replica secret; when unset the SDK default (`false`) applies |
 
 The call returns `CreateSecretResult(arn, name, versionId)`:
 
 ```kotlin
-secret.create("initial-value") {
-    description("Payments API key")
+secret.create("initial-value", "Payments API key") {
     kmsKeyId("alias/payments")
     forceOverwriteReplicaSecret(true)
 }
 ```
 
-`UpdateSecretSpec` options: `description(...)` and `kmsKeyId(...)`; the call returns `UpdateSecretResult(arn, name, versionId)`:
+`UpdateSecretSpec` options: `kmsKeyId(...)` (besides the direct `description` parameter); the call returns `UpdateSecretResult(arn, name, versionId)`:
 
 ```kotlin
-secret.update("new-value") { description("Rotated payments API key") }
+secret.update("new-value", "Rotated payments API key")
 ```
 
-`DeleteSecretSpec` options:
+`DeleteSecretSpec` options (besides the direct `forceDeleteWithoutRecovery` parameter):
 
 | Option | Description |
 |--------|-------------|
-| `forceDeleteWithoutRecovery(force = true)` | Deletes immediately, without the recovery window |
 | `recoveryWindowInDays(days)` | Sets the recovery window (in days) during which the secret can be restored |
 
 The call returns `DeleteSecretResult(arn, name, deletionDate)`:
 
 ```kotlin
 // Remove immediately, without the recovery window:
-secret.delete { forceDeleteWithoutRecovery() }
+secret.delete(forceDeleteWithoutRecovery = true)
 
 // Or schedule deletion with a recovery window:
 secret.delete { recoveryWindowInDays(7) }

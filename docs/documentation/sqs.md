@@ -12,7 +12,7 @@ class OrderMessaging(private val sqs: SqsTemplate) {
         sqs.queue("orders").send(event)
 
     suspend fun sendLater(event: OrderEvent) =
-        sqs.queue("orders").send(event) { delay(30.seconds) }
+        sqs.queue("orders").send(event, 30.seconds)
 }
 ```
 
@@ -38,14 +38,15 @@ For the resolved URL of an existing queue, use `queue.url()` (throws `SqsQueueNo
 
 ## Sending messages
 
-Scope to a queue with `queue(name)` — the name can be a queue name or URL — and call `send(payload)`. It is a direct suspend terminal returning `SendResult(messageId, sequenceNumber)`; options are set by calling the option methods in the optional trailing lambda:
+Scope to a queue with `queue(name)` — the name can be a queue name or URL — and call `send(payload, delay)`. It is a direct suspend terminal returning `SendResult(messageId, sequenceNumber)`. The common `delay` is a direct parameter; the remaining options are set by calling the option methods in the optional trailing lambda:
 
 | `SendSpec` option | Description |
 |-------------------|-------------|
-| `delay(duration)` | Delivery delay (`Duration`, 0..900 seconds; invalid values throw `SqsOperationException`) |
 | `messageAttributes(values)` | Custom message attributes (`Map<String, MessageAttributeValue>`) |
 | `messageGroupId(id)` | FIFO message group id |
 | `messageDeduplicationId(id)` | FIFO message deduplication id |
+
+Delivery delay: `send(event, 30.seconds)` (0..900 seconds; invalid values throw `SqsOperationException`).
 
 The payload is serialized by the configured message converter. With `kotlinx.serialization` on the classpath, `@Serializable` classes are converted to JSON automatically:
 
