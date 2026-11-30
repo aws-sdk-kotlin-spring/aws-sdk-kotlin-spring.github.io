@@ -561,6 +561,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#deleting-objects-in-a-batch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deleting objects in a batch
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -594,6 +605,17 @@
     <span class="md-ellipsis">
       
         GetObjectSpec
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#copyobjectspec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CopyObjectSpec
       
     </span>
   </a>
@@ -776,6 +798,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#deleting-objects-in-a-batch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deleting objects in a batch
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -809,6 +842,17 @@
     <span class="md-ellipsis">
       
         GetObjectSpec
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#copyobjectspec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CopyObjectSpec
       
     </span>
   </a>
@@ -853,28 +897,23 @@
 
 <h1 id="s3">S3<a class="headerlink" href="#s3" title="Permanent link">&para;</a></h1>
 <p>The <code>awskotlin-s3-spring-boot-starter</code> auto-configures an <code>S3Template</code>. Operations are scoped: the template hands out bucket operations, which hand out object operations.</p>
-<p><code>create(...)</code> and <code>put(body)</code> are direct <code>suspend</code> terminals — <code>put</code> takes rich options as properties in an optional trailing lambda. <code>get(range)</code> and <code>listObjects(prefix)</code> take their most-used option as a direct parameter and return a <strong>fluent spec</strong> for the less-common options; you finish with a meaningful terminal (<code>bytes()</code>, <code>string()</code>, <code>page()</code>). Single-shot operations (<code>exists()</code>, <code>delete()</code>) are direct suspend functions. There is no <code>build()</code> and no generic <code>execute()</code>.</p>
+<p>Every operation follows the same shape: scope, then either a direct <code>suspend</code> terminal (for one-shot calls; rich options are set by calling the option methods in an optional trailing lambda) or a <strong>fluent spec</strong> (for reads, where several outcomes exist — options are chained methods, finished with an outcome-shaped terminal). There is no <code>build()</code>, no generic <code>execute()</code>, and no property-assignment lambdas.</p>
 <div class="language-kotlin highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nd">@Service</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kd">class</span><span class="w"> </span><span class="nc">StorageService</span><span class="p">(</span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">s3</span><span class="p">:</span><span class="w"> </span><span class="n">S3Template</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="kd">suspend</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">store</span><span class="p">(</span><span class="n">key</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="n">content</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">        </span><span class="n">s3</span><span class="p">.</span><span class="na">bucket</span><span class="p">(</span><span class="s">"my-bucket"</span><span class="p">).</span><span class="n">`object`</span><span class="p">(</span><span class="n">key</span><span class="p">).</span><span class="na">put</span><span class="p">(</span><span class="n">ByteStream</span><span class="p">.</span><span class="na">fromString</span><span class="p">(</span><span class="n">content</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">            </span><span class="n">contentType</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"text/plain"</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">        </span><span class="p">}</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">    </span><span class="kd">suspend</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="n">key</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">):</span><span class="w"> </span><span class="n">ByteArray?</span><span class="w"> </span><span class="o">=</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">        </span><span class="n">s3</span><span class="p">.</span><span class="na">bucket</span><span class="p">(</span><span class="s">"my-bucket"</span><span class="p">).</span><span class="n">`object`</span><span class="p">(</span><span class="n">key</span><span class="p">).</span><span class="na">get</span><span class="p">().</span><span class="na">bytes</span><span class="p">()</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">    </span><span class="kd">suspend</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">remove</span><span class="p">(</span><span class="n">key</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">        </span><span class="n">s3</span><span class="p">.</span><span class="na">bucket</span><span class="p">(</span><span class="s">"my-bucket"</span><span class="p">).</span><span class="n">`object`</span><span class="p">(</span><span class="n">key</span><span class="p">).</span><span class="na">delete</span><span class="p">()</span>
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="p">}</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">        </span><span class="n">s3</span><span class="p">.</span><span class="na">bucket</span><span class="p">(</span><span class="s">"my-bucket"</span><span class="p">).</span><span class="na">objectAt</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">            </span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="n">content</span><span class="p">,</span><span class="w"> </span><span class="s">"text/plain"</span><span class="p">)</span><span class="w">        </span><span class="c1">// String, ByteArray, Path or ByteStream</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">    </span><span class="kd">suspend</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="n">key</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">):</span><span class="w"> </span><span class="n">ByteArray?</span><span class="w"> </span><span class="o">=</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">        </span><span class="n">s3</span><span class="p">.</span><span class="na">bucket</span><span class="p">(</span><span class="s">"my-bucket"</span><span class="p">).</span><span class="na">objectAt</span><span class="p">(</span><span class="n">key</span><span class="p">).</span><span class="na">get</span><span class="p">().</span><span class="na">bytes</span><span class="p">()</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">    </span><span class="kd">suspend</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">remove</span><span class="p">(</span><span class="n">key</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">        </span><span class="n">s3</span><span class="p">.</span><span class="na">bucket</span><span class="p">(</span><span class="s">"my-bucket"</span><span class="p">).</span><span class="na">objectAt</span><span class="p">(</span><span class="n">key</span><span class="p">).</span><span class="na">delete</span><span class="p">()</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="p">}</span>
 </span></code></pre></div>
-<div class="admonition note">
-<p class="admonition-title"><code>object</code> is a Kotlin keyword</p>
-<p>The object-scoped accessor is named <code>`object`</code> and must be backtick-escaped at call sites.</p>
-</div>
 <h2 id="bucket-operations">Bucket operations<a class="headerlink" href="#bucket-operations" title="Permanent link">&para;</a></h2>
 <p><code>s3.bucket(name)</code> returns <code>BucketOperations</code>:</p>
 <table>
@@ -895,10 +934,14 @@
 </tr>
 <tr>
 <td><code>listObjects(prefix)</code></td>
-<td>Returns a fluent <code>ListObjectsSpec</code>; the frequent <code>prefix</code> is a direct parameter; call <code>page()</code> to execute</td>
+<td>Returns a fluent <code>ListObjectsSpec</code>; the frequent <code>prefix</code> is a direct parameter; call <code>page()</code> or <code>flow()</code> to execute</td>
 </tr>
 <tr>
-<td><code>`object`(key)</code></td>
+<td><code>deleteObjects(keys)</code></td>
+<td>Suspend; deletes the keys in one batch request, returning <code>DeleteObjectsResult</code> with partial failures in <code>errors</code></td>
+</tr>
+<tr>
+<td><code>objectAt(key)</code></td>
 <td>Returns object-scoped operations; no request is made</td>
 </tr>
 </tbody>
@@ -907,7 +950,7 @@
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">bucket</span><span class="p">.</span><span class="na">exists</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">page</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">bucket</span><span class="p">.</span><span class="na">listObjects</span><span class="p">(</span><span class="s">"reports/"</span><span class="p">).</span><span class="na">maxKeys</span><span class="p">(</span><span class="m">100</span><span class="p">).</span><span class="na">page</span><span class="p">()</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="n">page</span><span class="p">.</span><span class="na">contents</span><span class="o">?.</span><span class="na">forEach</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">println</span><span class="p">(</span><span class="nb">it</span><span class="p">.</span><span class="na">key</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="n">page</span><span class="p">.</span><span class="na">contents</span><span class="p">.</span><span class="na">forEach</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">println</span><span class="p">(</span><span class="nb">it</span><span class="p">.</span><span class="na">key</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="p">}</span>
 </span></code></pre></div>
 <h3 id="creating-a-bucket">Creating a bucket<a class="headerlink" href="#creating-a-bucket" title="Permanent link">&para;</a></h3>
@@ -935,7 +978,7 @@
 <tbody>
 <tr>
 <td><code>maxKeys(maxKeys)</code></td>
-<td>Caps the number of keys returned in the page</td>
+<td>Caps the number of keys returned per page</td>
 </tr>
 <tr>
 <td><code>delimiter(delimiter)</code></td>
@@ -951,15 +994,28 @@
 </tr>
 </tbody>
 </table>
-<p>The terminal <code>suspend fun page(): ListObjectsV2Response</code> executes the request and returns a single SDK page — no automatic pagination. Walk a truncated listing yourself by feeding <code>nextContinuationToken</code> back in:</p>
-<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">bucket</span><span class="p">.</span><span class="na">listObjects</span><span class="p">(</span><span class="s">"reports/"</span><span class="p">).</span><span class="na">delimiter</span><span class="p">(</span><span class="s">"/"</span><span class="p">).</span><span class="na">maxKeys</span><span class="p">(</span><span class="m">100</span><span class="p">).</span><span class="na">page</span><span class="p">()</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+<p>Two terminals execute the request:</p>
+<ul>
+<li><code>suspend fun page(): S3Page</code> — a single page with <code>contents</code>, <code>commonPrefixes</code>, <code>nextContinuationToken</code> and <code>keyCount</code>.</li>
+<li><code>fun flow(): Flow&lt;S3Object&gt;</code> — a cold flow that follows continuation tokens automatically and completes after the final page.</li>
+</ul>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1">// Single page, manual paging:</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kd">val</span><span class="w"> </span><span class="nv">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">bucket</span><span class="p">.</span><span class="na">listObjects</span><span class="p">(</span><span class="s">"reports/"</span><span class="p">).</span><span class="na">delimiter</span><span class="p">(</span><span class="s">"/"</span><span class="p">).</span><span class="na">maxKeys</span><span class="p">(</span><span class="m">100</span><span class="p">).</span><span class="na">page</span><span class="p">()</span>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="kd">val</span><span class="w"> </span><span class="nv">second</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">first</span><span class="p">.</span><span class="na">nextContinuationToken</span><span class="o">?.</span><span class="na">let</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">token</span><span class="w"> </span><span class="o">-&gt;</span>
 </span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="n">bucket</span><span class="p">.</span><span class="na">listObjects</span><span class="p">(</span><span class="s">"reports/"</span><span class="p">).</span><span class="na">continuationToken</span><span class="p">(</span><span class="n">token</span><span class="p">).</span><span class="na">page</span><span class="p">()</span>
 </span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="p">}</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="c1">// All objects, paged for you:</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="kd">val</span><span class="w"> </span><span class="nv">allKeys</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">bucket</span><span class="p">.</span><span class="na">listObjects</span><span class="p">(</span><span class="s">"reports/"</span><span class="p">).</span><span class="na">flow</span><span class="p">().</span><span class="na">map</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">key</span><span class="w"> </span><span class="p">}.</span><span class="na">toList</span><span class="p">()</span>
+</span></code></pre></div>
+<h3 id="deleting-objects-in-a-batch">Deleting objects in a batch<a class="headerlink" href="#deleting-objects-in-a-batch" title="Permanent link">&para;</a></h3>
+<p><code>deleteObjects(keys)</code> sends one DeleteObjects request and maps the response. Partial failures are returned, not thrown:</p>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">bucket</span><span class="p">.</span><span class="na">deleteObjects</span><span class="p">(</span><span class="n">listOf</span><span class="p">(</span><span class="s">"a.txt"</span><span class="p">,</span><span class="w"> </span><span class="s">"b.txt"</span><span class="p">,</span><span class="w"> </span><span class="s">"c.txt"</span><span class="p">))</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">result</span><span class="p">.</span><span class="na">deleted</span><span class="p">.</span><span class="na">forEach</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">println</span><span class="p">(</span><span class="s">"deleted </span><span class="si">${</span><span class="nb">it</span><span class="p">.</span><span class="na">key</span><span class="si">}</span><span class="s">"</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">result</span><span class="p">.</span><span class="na">errors</span><span class="p">.</span><span class="na">forEach</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">println</span><span class="p">(</span><span class="s">"failed </span><span class="si">${</span><span class="nb">it</span><span class="p">.</span><span class="na">key</span><span class="si">}</span><span class="s">: </span><span class="si">${</span><span class="nb">it</span><span class="p">.</span><span class="na">code</span><span class="si">}</span><span class="s">"</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
 </span></code></pre></div>
 <h2 id="object-operations">Object operations<a class="headerlink" href="#object-operations" title="Permanent link">&para;</a></h2>
-<p><code>bucket.`object`(key)</code> returns <code>ObjectOperations</code>:</p>
+<p><code>bucket.objectAt(key)</code> returns <code>ObjectOperations</code>:</p>
 <table>
 <thead>
 <tr>
@@ -969,56 +1025,66 @@
 </thead>
 <tbody>
 <tr>
-<td><code>put(body) { … }</code></td>
-<td>Suspend; uploads the <code>ByteStream</code>. Options set as properties in the optional lambda</td>
+<td><code>put(body, contentType)</code></td>
+<td>Suspend; uploads <code>String</code> (UTF-8), <code>ByteArray</code>, <code>Path</code>, or <code>ByteStream</code>. The common <code>contentType</code> is a direct parameter; other options are set by calling methods in the optional trailing lambda</td>
 </tr>
 <tr>
 <td><code>get(range)</code></td>
 <td>Returns a fluent <code>GetObjectSpec</code>; the frequent <code>range</code> is a direct parameter; call <code>bytes()</code> or <code>string()</code> to execute</td>
 </tr>
 <tr>
+<td><code>copyTo(destinationKey)</code></td>
+<td>Suspend; copies to another key in the same bucket. Options set by calling methods in the optional trailing lambda</td>
+</tr>
+<tr>
 <td><code>delete()</code></td>
-<td>Suspend; deletes the object</td>
+<td>Suspend; deletes the object and returns <code>DeleteObjectResult(deleteMarker, versionId)</code></td>
+</tr>
+<tr>
+<td><code>exists()</code></td>
+<td>Suspend; <code>true</code> when the object exists; only the modeled <code>NotFound</code> maps to <code>false</code></td>
+</tr>
+<tr>
+<td><code>presignGet(duration)</code></td>
+<td>Suspend; returns a presigned <code>Url</code> valid for <code>duration</code> (default 15 minutes); signed locally, no network call</td>
 </tr>
 </tbody>
 </table>
-<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">obj</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s3</span><span class="p">.</span><span class="na">bucket</span><span class="p">(</span><span class="s">"my-bucket"</span><span class="p">).</span><span class="n">`object`</span><span class="p">(</span><span class="s">"hello.txt"</span><span class="p">)</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">obj</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="n">ByteStream</span><span class="p">.</span><span class="na">fromString</span><span class="p">(</span><span class="s">"Hello"</span><span class="p">))</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">contentType</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"text/plain"</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="kd">val</span><span class="w"> </span><span class="nv">bytes</span><span class="p">:</span><span class="w"> </span><span class="n">ByteArray?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">obj</span><span class="p">.</span><span class="na">get</span><span class="p">().</span><span class="na">bytes</span><span class="p">()</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="kd">val</span><span class="w"> </span><span class="nv">text</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">obj</span><span class="p">.</span><span class="na">get</span><span class="p">().</span><span class="na">string</span><span class="p">()</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">obj</span><span class="p">.</span><span class="na">delete</span><span class="p">()</span>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">obj</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s3</span><span class="p">.</span><span class="na">bucket</span><span class="p">(</span><span class="s">"my-bucket"</span><span class="p">).</span><span class="na">objectAt</span><span class="p">(</span><span class="s">"hello.txt"</span><span class="p">)</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">obj</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">"Hello"</span><span class="p">,</span><span class="w"> </span><span class="s">"text/plain"</span><span class="p">)</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="kd">val</span><span class="w"> </span><span class="nv">bytes</span><span class="p">:</span><span class="w"> </span><span class="n">ByteArray?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">obj</span><span class="p">.</span><span class="na">get</span><span class="p">().</span><span class="na">bytes</span><span class="p">()</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="kd">val</span><span class="w"> </span><span class="nv">text</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">obj</span><span class="p">.</span><span class="na">get</span><span class="p">().</span><span class="na">string</span><span class="p">()</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="n">obj</span><span class="p">.</span><span class="na">delete</span><span class="p">()</span>
 </span></code></pre></div>
 <h3 id="putobjectspec"><code>PutObjectSpec</code><a class="headerlink" href="#putobjectspec" title="Permanent link">&para;</a></h3>
-<p><code>put</code> is a direct suspend terminal; options are set as properties in its configuration lambda:</p>
+<p><code>put(body, contentType)</code> is a direct suspend terminal returning <code>PutObjectResult(eTag, versionId)</code>. The common <code>contentType</code> is a direct parameter; the remaining options are set by calling the option methods inside the optional trailing lambda:</p>
 <table>
 <thead>
 <tr>
-<th>Property</th>
+<th>Option</th>
 <th>Description</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>contentType</code></td>
-<td>The MIME type of the object content</td>
-</tr>
-<tr>
-<td><code>metadata</code></td>
+<td><code>metadata(values)</code></td>
 <td>User-defined metadata as a <code>Map&lt;String, String&gt;</code></td>
 </tr>
 <tr>
-<td><code>storageClass</code></td>
+<td><code>storageClass(storageClass)</code></td>
 <td>The SDK's <code>StorageClass</code>, for example <code>StorageClass.StandardIa</code></td>
 </tr>
 </tbody>
 </table>
-<p><code>put</code> performs the upload directly and returns <code>PutObjectResponse</code>:</p>
-<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">obj</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="n">ByteStream</span><span class="p">.</span><span class="na">fromString</span><span class="p">(</span><span class="s">"Hello"</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">    </span><span class="n">contentType</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"text/plain"</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="n">metadata</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mapOf</span><span class="p">(</span><span class="s">"owner"</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="s">"team-a"</span><span class="p">)</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="n">storageClass</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">StorageClass</span><span class="p">.</span><span class="na">StandardIa</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="p">}</span>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">obj</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">"Hello"</span><span class="p">,</span><span class="w"> </span><span class="s">"text/plain"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">    </span><span class="n">metadata</span><span class="p">(</span><span class="n">mapOf</span><span class="p">(</span><span class="s">"owner"</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="s">"team-a"</span><span class="p">))</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="n">storageClass</span><span class="p">(</span><span class="n">StorageClass</span><span class="p">.</span><span class="na">StandardIa</span><span class="p">)</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>Uploading a file or raw bytes needs no <code>ByteStream</code> construction:</p>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">obj</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="n">Path</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"/tmp/report.pdf"</span><span class="p">),</span><span class="w"> </span><span class="s">"application/pdf"</span><span class="p">)</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">obj</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="n">reportBytes</span><span class="p">)</span>
 </span></code></pre></div>
 <h3 id="getobjectspec"><code>GetObjectSpec</code><a class="headerlink" href="#getobjectspec" title="Permanent link">&para;</a></h3>
 <p>The frequently-used <code>range</code> is a direct parameter on <code>get(range)</code>; the remaining option method returns the spec:</p>
@@ -1037,16 +1103,22 @@
 </tbody>
 </table>
 <p>Two terminals execute the request: <code>suspend fun bytes(): ByteArray?</code> and <code>suspend fun string(): String?</code>, which decodes the body as UTF-8. Both return <code>null</code> when the response has no body.</p>
-<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">header</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">obj</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="s">"bytes=0-1023"</span><span class="p">).</span><span class="na">bytes</span><span class="p">()</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kd">val</span><span class="w"> </span><span class="nv">oldVersion</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">obj</span><span class="p">.</span><span class="na">get</span><span class="p">().</span><span class="na">versionId</span><span class="p">(</span><span class="s">"3sL4kqtJlcpXroDTDmjVBH40Nrjf3"</span><span class="p">).</span><span class="na">string</span><span class="p">()</span>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">header</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">obj</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="s">"bytes=0-1023"</span><span class="p">).</span><span class="na">bytes</span><span class="p">()</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="kd">val</span><span class="w"> </span><span class="nv">oldVersion</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">obj</span><span class="p">.</span><span class="na">get</span><span class="p">().</span><span class="na">versionId</span><span class="p">(</span><span class="s">"3sL4kqtJlcpXroDTDmjVBH40Nrjf3"</span><span class="p">).</span><span class="na">string</span><span class="p">()</span>
 </span></code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">The body is consumed inside the request</p>
 <p><code>bytes()</code> reads the streaming body inside the SDK's response-transform overload, so the underlying HTTP connection is released before the call returns. Do not hold on to the SDK response body yourself.</p>
 </div>
+<h3 id="copyobjectspec"><code>CopyObjectSpec</code><a class="headerlink" href="#copyobjectspec" title="Permanent link">&para;</a></h3>
+<p><code>copyTo(destinationKey)</code> is a direct suspend terminal returning <code>CopyObjectResult(lastModified, eTag, versionId)</code>; options are set by calling the option methods inside the optional trailing lambda:</p>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">obj</span><span class="p">.</span><span class="na">copyTo</span><span class="p">(</span><span class="s">"backup/hello.txt"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">storageClass</span><span class="p">(</span><span class="n">StorageClass</span><span class="p">.</span><span class="na">StandardIa</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">println</span><span class="p">(</span><span class="s">"copied at </span><span class="si">${</span><span class="n">result</span><span class="p">.</span><span class="na">lastModified</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+</span></code></pre></div>
+<p>The copy source is sent as <code>bucket/key</code>; keys that need URL encoding require the raw <code>S3Client</code> instead.</p>
 <h2 id="errors">Errors<a class="headerlink" href="#errors" title="Permanent link">&para;</a></h2>
-<p>SDK exceptions propagate unchanged — the S3 module adds no wrapper exceptions. The only translation is <code>exists()</code> mapping the modeled <code>NotFound</code> to <code>false</code>.</p>
-<p>Terminals and single-shot operations are <code>suspend</code> functions on the AWS SDK for Kotlin's <code>S3Client</code>; configure region, credentials, and endpoint overrides under the shared <a href="../getting-started/#configuration"><code>awskotlin.*</code> properties</a>.</p>
+<p>SDK exceptions propagate unchanged — the S3 module adds no wrapper exceptions. The translations are: <code>exists()</code> on buckets and objects maps the modeled <code>NotFound</code> to <code>false</code>, and <code>deleteObjects</code> reports partial failures in the result. Template-raised errors (there are none today in S3) would extend <code>S3ClientException</code>.</p>
+<p>Terminals and one-shot operations are <code>suspend</code> functions on the AWS SDK for Kotlin's <code>S3Client</code>; configure region, credentials, and endpoint overrides under the shared <a href="../getting-started/#configuration"><code>awskotlin.*</code> properties</a>. The configured <code>S3Client</code> bean stays injectable for anything the template does not map, such as multipart uploads.</p>
 
 
 
@@ -1069,7 +1141,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 28, 2026 11:04:53 UTC">November 28, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 30, 2026 02:26:32 UTC">November 30, 2026</span>
   </span>
 
     

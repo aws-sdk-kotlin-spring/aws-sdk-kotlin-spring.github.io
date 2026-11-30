@@ -556,10 +556,21 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#secret-operations" class="md-nav__link">
+  <a href="#reading-a-secret" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Secret operations
+        Reading a secret
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#managing-a-secret" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Managing a secret
       
     </span>
   </a>
@@ -665,10 +676,21 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#secret-operations" class="md-nav__link">
+  <a href="#reading-a-secret" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Secret operations
+        Reading a secret
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#managing-a-secret" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Managing a secret
       
     </span>
   </a>
@@ -696,16 +718,60 @@
 
 
 <h1 id="secrets-manager">Secrets Manager<a class="headerlink" href="#secrets-manager" title="Permanent link">&para;</a></h1>
-<p>The <code>awskotlin-secrets-manager-spring-boot-starter</code> auto-configures a <code>SecretsManagerTemplate</code>. Scope operations to a secret with <code>secret(secretId)</code>, then read or manage it with direct <code>suspend</code> functions.</p>
+<p>The <code>awskotlin-secrets-manager-spring-boot-starter</code> auto-configures a <code>SecretsManagerTemplate</code>. Scope operations to a secret with <code>secret(secretId)</code>, then read or manage it: reads go through a spec with outcome-shaped terminals, writes are direct suspend terminals whose options are set by calling the option methods in an optional trailing lambda. There is no <code>build()</code>, no generic <code>execute()</code>, and no property-assignment lambdas.</p>
 <div class="language-kotlin highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nd">@Service</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kd">class</span><span class="w"> </span><span class="nc">ConfigService</span><span class="p">(</span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">secrets</span><span class="p">:</span><span class="w"> </span><span class="n">SecretsManagerTemplate</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="kd">suspend</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">apiKey</span><span class="p">():</span><span class="w"> </span><span class="kt">String?</span><span class="w"> </span><span class="o">=</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">        </span><span class="n">secrets</span><span class="p">.</span><span class="na">secret</span><span class="p">(</span><span class="s">"prod/payments/api-key"</span><span class="p">).</span><span class="na">get</span><span class="p">().</span><span class="na">secretString</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">        </span><span class="n">secrets</span><span class="p">.</span><span class="na">secret</span><span class="p">(</span><span class="s">"prod/payments/api-key"</span><span class="p">).</span><span class="na">get</span><span class="p">().</span><span class="na">string</span><span class="p">()</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">}</span>
 </span></code></pre></div>
-<h2 id="secret-operations">Secret operations<a class="headerlink" href="#secret-operations" title="Permanent link">&para;</a></h2>
-<p><code>secrets.secret(secretId)</code> returns <code>SecretOperations</code>:</p>
+<h2 id="reading-a-secret">Reading a secret<a class="headerlink" href="#reading-a-secret" title="Permanent link">&para;</a></h2>
+<p><code>secrets.secret(secretId).get()</code> returns a <code>GetSecretSpec</code>:</p>
+<table>
+<thead>
+<tr>
+<th><code>GetSecretSpec</code> option</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>versionId(versionId)</code></td>
+<td>Requests a specific version of the secret</td>
+</tr>
+<tr>
+<td><code>versionStage(stage)</code></td>
+<td>Requests the version assigned to the given staging label</td>
+</tr>
+</tbody>
+</table>
+<p>Two terminals execute the request:</p>
+<table>
+<thead>
+<tr>
+<th>Terminal</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>string()</code></td>
+<td>The secret as a <code>String</code>; <code>null</code> for binary secrets or an absent value</td>
+</tr>
+<tr>
+<td><code>bytes()</code></td>
+<td>The secret as a <code>ByteArray</code>; <code>null</code> for string secrets</td>
+</tr>
+</tbody>
+</table>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">secret</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">secrets</span><span class="p">.</span><span class="na">secret</span><span class="p">(</span><span class="s">"prod/payments/api-key"</span><span class="p">)</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="kd">val</span><span class="w"> </span><span class="nv">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">secret</span><span class="p">.</span><span class="na">get</span><span class="p">().</span><span class="na">string</span><span class="p">()</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="kd">val</span><span class="w"> </span><span class="nv">oldValue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">secret</span><span class="p">.</span><span class="na">get</span><span class="p">().</span><span class="na">versionId</span><span class="p">(</span><span class="s">"v-1"</span><span class="p">).</span><span class="na">string</span><span class="p">()</span>
+</span></code></pre></div>
+<h2 id="managing-a-secret">Managing a secret<a class="headerlink" href="#managing-a-secret" title="Permanent link">&para;</a></h2>
+<p><code>secret(secretId)</code> returns <code>SecretOperations</code>:</p>
 <table>
 <thead>
 <tr>
@@ -716,72 +782,73 @@
 <tbody>
 <tr>
 <td><code>get()</code></td>
-<td>Retrieves the secret value (<code>GetSecretValueResponse</code>)</td>
+<td>Returns a fluent <code>GetSecretSpec</code>; call <code>string()</code> or <code>bytes()</code></td>
 </tr>
 <tr>
-<td><code>create(secretValue) { … }</code></td>
-<td>Suspend; creates the secret. Options set as properties in the optional lambda</td>
+<td><code>create(secretValue, description)</code></td>
+<td>Suspend; creates the secret. The common <code>description</code> is a direct parameter; other options are set by calling methods in the optional trailing lambda</td>
 </tr>
 <tr>
-<td><code>update(secretValue) { … }</code></td>
-<td>Suspend; updates the secret value. Options set as properties in the optional lambda</td>
+<td><code>update(secretValue, description)</code></td>
+<td>Suspend; updates the secret value. The common <code>description</code> is a direct parameter; other options are set by calling methods in the optional trailing lambda</td>
 </tr>
 <tr>
 <td><code>delete(forceDeleteWithoutRecovery)</code></td>
-<td>Deletes the secret; <code>forceDeleteWithoutRecovery = true</code> skips the recovery window</td>
+<td>Suspend; deletes the secret. The common <code>forceDeleteWithoutRecovery</code> is a direct parameter; other options are set by calling methods in the optional trailing lambda</td>
 </tr>
 </tbody>
 </table>
-<p>All operations are direct <code>suspend</code> functions. <code>create()</code> and <code>update()</code> accept rich options as properties in an optional trailing lambda (<code>CreateSecretSpec</code> / <code>UpdateSecretSpec</code> receiver). There is no <code>build()</code> and no generic <code>execute()</code>.</p>
-<p><code>CreateSecretSpec</code> properties:</p>
+<p><code>CreateSecretSpec</code> options (besides the direct <code>description</code> parameter):</p>
 <table>
 <thead>
 <tr>
-<th>Property</th>
+<th>Option</th>
 <th>Description</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>description</code></td>
-<td>The secret description</td>
-</tr>
-<tr>
-<td><code>kmsKeyId</code></td>
+<td><code>kmsKeyId(keyId)</code></td>
 <td>The KMS key used to encrypt the secret</td>
 </tr>
 <tr>
-<td><code>forceOverwriteReplicaSecret</code></td>
+<td><code>forceOverwriteReplicaSecret(force)</code></td>
 <td>Allows overwriting an existing replica secret; when unset the SDK default (<code>false</code>) applies</td>
 </tr>
 </tbody>
 </table>
-<p><code>UpdateSecretSpec</code> properties: <code>description</code> and <code>kmsKeyId</code>.</p>
-<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">secret</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">secrets</span><span class="p">.</span><span class="na">secret</span><span class="p">(</span><span class="s">"prod/payments/api-key"</span><span class="p">)</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1">// read</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="kd">val</span><span class="w"> </span><span class="nv">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">secret</span><span class="p">.</span><span class="na">get</span><span class="p">().</span><span class="na">secretString</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="c1">// create with options</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="n">secret</span><span class="p">.</span><span class="na">create</span><span class="p">(</span><span class="s">"initial-value"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">    </span><span class="n">description</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"Payments API key"</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">    </span><span class="n">kmsKeyId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"alias/payments"</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">    </span><span class="n">forceOverwriteReplicaSecret</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="p">}</span>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="c1">// rotate</span>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="n">secret</span><span class="p">.</span><span class="na">update</span><span class="p">(</span><span class="s">"new-value"</span><span class="p">)</span>
-</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>
-</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="c1">// rotate and update metadata</span>
-</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="n">secret</span><span class="p">.</span><span class="na">update</span><span class="p">(</span><span class="s">"new-value"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="w">    </span><span class="n">description</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"Rotated payments API key"</span>
-</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="w">    </span><span class="n">kmsKeyId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"alias/payments-v2"</span>
-</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="p">}</span>
-</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>
-</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="c1">// remove immediately, without the recovery window</span>
-</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="n">secret</span><span class="p">.</span><span class="na">delete</span><span class="p">(</span><span class="n">forceDeleteWithoutRecovery</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span>
+<p>The call returns <code>CreateSecretResult(arn, name, versionId)</code>:</p>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">secret</span><span class="p">.</span><span class="na">create</span><span class="p">(</span><span class="s">"initial-value"</span><span class="p">,</span><span class="w"> </span><span class="s">"Payments API key"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">    </span><span class="n">kmsKeyId</span><span class="p">(</span><span class="s">"alias/payments"</span><span class="p">)</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="n">forceOverwriteReplicaSecret</span><span class="p">(</span><span class="kc">true</span><span class="p">)</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="p">}</span>
 </span></code></pre></div>
-<p>The <code>secretId</code> can be a secret name or its full ARN. All requests execute on the AWS SDK for Kotlin's <code>SecretsManagerClient</code> and SDK exceptions propagate unchanged; configure region, credentials, and endpoint overrides under the shared <a href="../getting-started/#configuration"><code>awskotlin.*</code> properties</a>.</p>
+<p><code>UpdateSecretSpec</code> options: <code>kmsKeyId(...)</code> (besides the direct <code>description</code> parameter); the call returns <code>UpdateSecretResult(arn, name, versionId)</code>:</p>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">secret</span><span class="p">.</span><span class="na">update</span><span class="p">(</span><span class="s">"new-value"</span><span class="p">,</span><span class="w"> </span><span class="s">"Rotated payments API key"</span><span class="p">)</span>
+</span></code></pre></div>
+<p><code>DeleteSecretSpec</code> options (besides the direct <code>forceDeleteWithoutRecovery</code> parameter):</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>recoveryWindowInDays(days)</code></td>
+<td>Sets the recovery window (in days) during which the secret can be restored</td>
+</tr>
+</tbody>
+</table>
+<p>The call returns <code>DeleteSecretResult(arn, name, deletionDate)</code>:</p>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1">// Remove immediately, without the recovery window:</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">secret</span><span class="p">.</span><span class="na">delete</span><span class="p">(</span><span class="n">forceDeleteWithoutRecovery</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="c1">// Or schedule deletion with a recovery window:</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">secret</span><span class="p">.</span><span class="na">delete</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">recoveryWindowInDays</span><span class="p">(</span><span class="m">7</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+</span></code></pre></div>
+<p>The <code>secretId</code> can be a secret name or its full ARN. All requests execute on the AWS SDK for Kotlin's <code>SecretsManagerClient</code> and SDK exceptions propagate unchanged (e.g. <code>ResourceNotFoundException</code> for a missing secret). A create or update response missing a required ARN or name raises <code>SecretsManagerClientException</code>, the base for template-raised Secrets Manager errors. Configure region, credentials, and endpoint overrides under the shared <a href="../getting-started/#configuration"><code>awskotlin.*</code> properties</a>.</p>
 
 
 
@@ -804,7 +871,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 28, 2026 11:04:53 UTC">November 28, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 30, 2026 02:26:32 UTC">November 30, 2026</span>
   </span>
 
     
