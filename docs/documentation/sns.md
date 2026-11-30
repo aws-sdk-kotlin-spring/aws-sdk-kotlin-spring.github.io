@@ -2,62 +2,67 @@
 
 The `awskotlin-sns-spring-boot-starter` auto-configures an `SnsTemplate` for publishing and subscription management, plus a parser for the SNS notification envelope delivered through SNS → SQS fan-out.
 
-## Creating topics
-
-`sns.createTopic(name)` is a direct `suspend` terminal returning `CreateTopicResponse`; the topic ARN is in `topicArn`. Rich options are set as properties in an optional trailing lambda (`CreateTopicSpec` receiver). Creation is idempotent for an existing topic name.
-
-| `CreateTopicSpec` property | Description |
-|----------------------------|-------------|
-| `attributes` | Topic attributes (`Map<String, String>`), e.g. `FifoTopic` to `true` |
-
-```kotlin
-val topicArn = sns.createTopic("order-events").topicArn
-
-// A FIFO topic:
-sns.createTopic("order-events.fifo") { attributes = mapOf("FifoTopic" to "true") }
-```
-
-Use the returned ARN with `topic(topicArn)` for publishing and subscriptions.
-
-## Publishing
-
-Scope to a topic with `topic(topicArn)`:
+Every operation follows the same shape: scope, then a direct `suspend` terminal — rich options are set by calling the option methods in an optional trailing lambda. There is no `build()`, no generic `execute()`, and no property-assignment lambdas.
 
 ```kotlin
 @Service
 class OrderEvents(private val sns: SnsTemplate) {
 
     suspend fun announce(message: String) =
-        sns.topic("arn:aws:sns:us-east-1:000000000000:order-events")
-            .publish(message) { subject = "New order" }
+        sns.topic("order-events").publish(message, "New order")
 }
 ```
 
-`publish(message)` is a direct `suspend` terminal returning `PublishResponse`; options are set as properties in the optional trailing lambda (`PublishSpec` receiver). There is no `build()` step and no generic `execute()`.
+## Creating topics
 
-| `PublishSpec` property | Description |
-|------------------------|-------------|
-| `subject` | The message subject |
-| `messageStructure` | The message structure, e.g. `json` for per-protocol payloads |
-| `messageAttributes` | Message attributes (`Map<String, MessageAttributeValue>`) |
+`sns.createTopic(name)` is a direct suspend terminal that creates the topic and returns its ARN; options are set by calling the option methods in the optional trailing lambda. Creation is idempotent for an existing topic name.
+
+| `CreateTopicSpec` option | Description |
+|--------------------------|-------------|
+| `attributes(values)` | Topic attributes (`Map<String, String>`), e.g. `FifoTopic` to `true` |
+
+```kotlin
+val topicArn = sns.createTopic("order-events")
+
+// A FIFO topic:
+sns.createTopic("order-events.fifo") { attributes(mapOf("FifoTopic" to "true")) }
+```
+
+## Publishing
+
+Scope to a topic with `topic(nameOrArn)` — the selector accepts a topic **name or ARN**; names are resolved lazily via `ListTopics` (an unresolvable name throws `TopicNotFoundException`). `publish(message, subject)` is a direct `suspend` terminal returning `PublishResult(messageId, sequenceNumber)`. The common `subject` is a direct parameter; the remaining options are set by calling the option methods in the optional trailing lambda:
+
+| `PublishSpec` option | Description |
+|----------------------|-------------|
+| `messageStructure(structure)` | The message structure, e.g. `json` for per-protocol payloads |
+| `messageAttributes(values)` | Message attributes (`Map<String, MessageAttributeValue>`) |
+
+```kotlin
+sns.topic("arn:aws:sns:us-east-1:000000000000:order-events")
+    .publish("hello", "New order")
+
+// Topic names work too:
+sns.topic("order-events").publish("hello")
+```
 
 ## Topic operations
 
-`sns.topic(topicArn)` returns `TopicOperations`:
+`sns.topic(nameOrArn)` returns `TopicOperations`:
 
 | Operation | Description |
 |-----------|-------------|
-| `publish(message) { … }` | Suspend; publishes the message. Options set as properties in the optional lambda |
-| `subscribe(protocol, endpoint) { … }` | Suspend; subscribes an endpoint for a protocol such as `email`, `sqs`, or `https`. Options set as properties in the optional lambda |
+| `publish(message, subject)` | Suspend; publishes the message. The common `subject` is a direct parameter; other options are set by calling methods in the optional trailing lambda |
+| `subscribe(protocol, endpoint, rawMessageDelivery)` | Suspend; subscribes an endpoint for a protocol such as `email`, `sqs`, or `https`. The common `rawMessageDelivery` is a direct parameter; other options are set by calling methods in the optional trailing lambda |
 | `delete()` | Deletes the topic (direct `suspend` call) |
 
-`subscribe(protocol, endpoint)` takes the same trailing-lambda style (`SubscribeSpec` receiver):
+`subscribe(protocol, endpoint, rawMessageDelivery)` takes the common `rawMessageDelivery` as a direct parameter (pass `null` to leave the attribute untouched); the remaining options:
 
-| `SubscribeSpec` property | Description |
-|--------------------------|-------------|
-| `rawMessageDelivery` | After subscribing, sets the subscription's `RawMessageDelivery` attribute (unset leaves it untouched) |
-| `attributes` | Subscription attributes (`Map<String, String>`), e.g. a filter policy |
-| `returnSubscriptionArn` | Controls whether the response returns the subscription ARN immediately |
+| `SubscribeSpec` option | Description |
+|------------------------|-------------|
+| `attributes(values)` | Subscription attributes (`Map<String, String>`), e.g. a filter policy |
+| `returnSubscriptionArn(returnArn)` | Controls whether the response returns the subscription ARN immediately |
+
+The call returns the subscription ARN, which may be the literal `"pending confirmation"` for endpoints that require confirmation.
 
 The template also exposes `sns.unsubscribe(subscriptionArn)` to remove a subscription.
 
@@ -66,14 +71,14 @@ The template also exposes `sns.unsubscribe(subscriptionArn)` to remove a subscri
 `subscribe("sqs", queueArn)` wires a queue to the topic. The queue must exist and its policy must allow the topic to send to it (`sqs:SendMessage` with an `aws:SourceArn` condition on the topic).
 
 ```kotlin
-sns.topic(topicArn).subscribe("sqs", queueArn) { rawMessageDelivery = false }  // envelope mode
-sns.topic(topicArn).subscribe("sqs", queueArn) { rawMessageDelivery = true }   // raw mode
+sns.topic(topicArn).subscribe("sqs", queueArn, false)  // envelope mode
+sns.topic(topicArn).subscribe("sqs", queueArn, true)   // raw mode
 ```
 
-- **Envelope mode** (`rawMessageDelivery = false`, the SNS default): SQS listeners receive the SNS JSON envelope as a `String` body.
-- **Raw mode** (`rawMessageDelivery = true`): the envelope is bypassed and the queue receives the published message body unchanged.
+- **Envelope mode** (`rawMessageDelivery(false)`, the SNS default): SQS listeners receive the SNS JSON envelope as a `String` body.
+- **Raw mode** (`rawMessageDelivery(true)`): the envelope is bypassed and the queue receives the published message body unchanged.
 
-Setting `rawMessageDelivery` performs a second request (`SetSubscriptionAttributes`) after the subscribe call; it throws `IllegalStateException` if the subscribe response carries no subscription ARN.
+Setting `rawMessageDelivery` performs a second request (`SetSubscriptionAttributes`) after the subscribe call; it throws `SnsClientException` if the subscribe response carries no subscription ARN.
 
 ### Declarative fan-out (topic + queue pair)
 
@@ -119,4 +124,4 @@ class OrderEventListener {
 
 `SnsNotificationParser.parse` ignores unknown envelope fields and throws `SnsNotificationParseException` when the body is not valid JSON, the `Type` is missing or unknown, or a required field (`MessageId`, `TopicArn`, `Message`) is absent.
 
-All operations are `suspend` functions on the AWS SDK for Kotlin's `SnsClient` and propagate SDK exceptions unchanged. Configure region, credentials, and endpoint overrides under the shared [`awskotlin.*` properties](getting-started.md#configuration).
+All operations are `suspend` functions on the AWS SDK for Kotlin's `SnsClient` and propagate SDK exceptions unchanged; an unresolvable topic name throws `TopicNotFoundException`. Configure region, credentials, and endpoint overrides under the shared [`awskotlin.*` properties](getting-started.md#configuration).
