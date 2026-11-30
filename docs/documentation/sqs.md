@@ -46,7 +46,7 @@ Scope to a queue with `queue(name)` — the name can be a queue name or URL — 
 | `messageGroupId(id)` | FIFO message group id |
 | `messageDeduplicationId(id)` | FIFO message deduplication id |
 
-Delivery delay: `send(event, 30.seconds)` (0..900 seconds; invalid values throw `SqsException`).
+Delivery delay: `send(event, 30.seconds)` (0..900 seconds; invalid values throw `SqsClientException`).
 
 The payload is serialized by the configured message converter. With `kotlinx.serialization` on the classpath, `@Serializable` classes are converted to JSON automatically:
 
@@ -96,7 +96,7 @@ For pull-style consumption, use the queue operations directly. `receive<T>()` re
 
 | `ReceiveSpec` option | Description |
 |----------------------|-------------|
-| `timeout(duration)` | Long-poll wait time (`Duration`, default 10 seconds, clamped to 0..20; negative throws `SqsException`) |
+| `timeout(duration)` | Long-poll wait time (`Duration`, default 10 seconds, clamped to 0..20; negative throws `SqsClientException`) |
 | `acknowledgement(mode)` | `SqsAcknowledgementMode.AUTO` (default) or `MANUAL` |
 | `maxMessages(count)` | Batch size per poll (1..10, default 10) |
 | `visibilityTimeout(duration)` | Visibility timeout applied to received messages |
@@ -137,7 +137,7 @@ val good = queue.receive<OrderEvent>()
 
 ### Batch acknowledgement
 
-`acknowledge(messages)` deletes a list of messages in a single batch request and throws `SqsException` naming the failed entries when SQS reports partial failures:
+`acknowledge(messages)` deletes a list of messages in a single batch request and throws `SqsClientException` naming the failed entries when SQS reports partial failures:
 
 ```kotlin
 val messages = queue.receive<OrderEvent>()
