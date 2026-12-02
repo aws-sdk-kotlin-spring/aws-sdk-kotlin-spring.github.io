@@ -718,35 +718,34 @@
 
 
 <h1 id="secrets-manager">Secrets Manager<a class="headerlink" href="#secrets-manager" title="Permanent link">&para;</a></h1>
-<p>The <code>awskotlin-secrets-manager-spring-boot-starter</code> auto-configures a <code>SecretsManagerTemplate</code>. Scope operations to a secret with <code>secret(secretId)</code>, then read or manage it: reads go through a spec with outcome-shaped terminals, writes are direct suspend terminals whose options are set by calling the option methods in an optional trailing lambda. There is no <code>build()</code>, no generic <code>execute()</code>, and no property-assignment lambdas.</p>
+<p>The <code>awskotlin-secrets-manager-spring-boot-starter</code> auto-configures a <code>SecretsManagerTemplate</code>. Scope operations to a secret with <code>secret(secretId)</code>, then read or manage it: reads are direct <code>suspend</code> terminals (<code>string</code> / <code>bytes</code>), writes are direct suspend terminals whose options are set by calling the option methods in an optional trailing lambda. There is no <code>build()</code>, no generic <code>execute()</code>, and no property-assignment lambdas.</p>
 <div class="language-kotlin highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nd">@Service</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kd">class</span><span class="w"> </span><span class="nc">ConfigService</span><span class="p">(</span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">secrets</span><span class="p">:</span><span class="w"> </span><span class="n">SecretsManagerTemplate</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="kd">suspend</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">apiKey</span><span class="p">():</span><span class="w"> </span><span class="kt">String?</span><span class="w"> </span><span class="o">=</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">        </span><span class="n">secrets</span><span class="p">.</span><span class="na">secret</span><span class="p">(</span><span class="s">"prod/payments/api-key"</span><span class="p">).</span><span class="na">get</span><span class="p">().</span><span class="na">string</span><span class="p">()</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">        </span><span class="n">secrets</span><span class="p">.</span><span class="na">secret</span><span class="p">(</span><span class="s">"prod/payments/api-key"</span><span class="p">).</span><span class="na">string</span><span class="p">()</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">}</span>
 </span></code></pre></div>
 <h2 id="reading-a-secret">Reading a secret<a class="headerlink" href="#reading-a-secret" title="Permanent link">&para;</a></h2>
-<p><code>secrets.secret(secretId).get()</code> returns a <code>GetSecretSpec</code>:</p>
+<p><code>secrets.secret(secretId).string()</code> and <code>.bytes()</code> are direct suspend terminals. Optional <code>versionId</code> and <code>versionStage</code> select a specific version:</p>
 <table>
 <thead>
 <tr>
-<th><code>GetSecretSpec</code> option</th>
+<th>Parameter</th>
 <th>Description</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>versionId(versionId)</code></td>
+<td><code>versionId</code></td>
 <td>Requests a specific version of the secret</td>
 </tr>
 <tr>
-<td><code>versionStage(stage)</code></td>
+<td><code>versionStage</code></td>
 <td>Requests the version assigned to the given staging label</td>
 </tr>
 </tbody>
 </table>
-<p>Two terminals execute the request:</p>
 <table>
 <thead>
 <tr>
@@ -756,19 +755,19 @@
 </thead>
 <tbody>
 <tr>
-<td><code>string()</code></td>
+<td><code>string(...)</code></td>
 <td>The secret as a <code>String</code>; <code>null</code> for binary secrets or an absent value</td>
 </tr>
 <tr>
-<td><code>bytes()</code></td>
+<td><code>bytes(...)</code></td>
 <td>The secret as a <code>ByteArray</code>; <code>null</code> for string secrets</td>
 </tr>
 </tbody>
 </table>
 <div class="language-kotlin highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">secret</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">secrets</span><span class="p">.</span><span class="na">secret</span><span class="p">(</span><span class="s">"prod/payments/api-key"</span><span class="p">)</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="kd">val</span><span class="w"> </span><span class="nv">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">secret</span><span class="p">.</span><span class="na">get</span><span class="p">().</span><span class="na">string</span><span class="p">()</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="kd">val</span><span class="w"> </span><span class="nv">oldValue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">secret</span><span class="p">.</span><span class="na">get</span><span class="p">().</span><span class="na">versionId</span><span class="p">(</span><span class="s">"v-1"</span><span class="p">).</span><span class="na">string</span><span class="p">()</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="kd">val</span><span class="w"> </span><span class="nv">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">secret</span><span class="p">.</span><span class="na">string</span><span class="p">()</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="kd">val</span><span class="w"> </span><span class="nv">oldValue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">secret</span><span class="p">.</span><span class="na">string</span><span class="p">(</span><span class="n">versionId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"v-1"</span><span class="p">)</span>
 </span></code></pre></div>
 <h2 id="managing-a-secret">Managing a secret<a class="headerlink" href="#managing-a-secret" title="Permanent link">&para;</a></h2>
 <p><code>secret(secretId)</code> returns <code>SecretOperations</code>:</p>
@@ -781,8 +780,12 @@
 </thead>
 <tbody>
 <tr>
-<td><code>get()</code></td>
-<td>Returns a fluent <code>GetSecretSpec</code>; call <code>string()</code> or <code>bytes()</code></td>
+<td><code>string(versionId, versionStage)</code></td>
+<td>Suspend; retrieves the secret as a string</td>
+</tr>
+<tr>
+<td><code>bytes(versionId, versionStage)</code></td>
+<td>Suspend; retrieves the secret as bytes</td>
 </tr>
 <tr>
 <td><code>create(secretValue, description)</code></td>
@@ -871,7 +874,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 30, 2026 02:26:32 UTC">November 30, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 2, 2026 08:49:29 UTC">December 2, 2026</span>
   </span>
 
     

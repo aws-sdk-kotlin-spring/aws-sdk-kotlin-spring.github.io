@@ -819,7 +819,7 @@
 
 <h1 id="sqs">SQS<a class="headerlink" href="#sqs" title="Permanent link">&para;</a></h1>
 <p>The <code>awskotlin-sqs-spring-boot-starter</code> auto-configures an <code>SqsTemplate</code>, registers the <code>@SqsListener</code> annotation infrastructure, and provides a <code>kotlinx.serialization</code>-based message converter.</p>
-<p>Every operation follows the same shape: scope to a queue, then either a direct <code>suspend</code> terminal (for one-shot calls; rich options are set by calling the option methods in an optional trailing lambda) or a <strong>fluent spec</strong> (for reads, where several outcomes exist — options are chained methods, finished with an outcome-shaped terminal). There is no <code>build()</code>, no generic <code>execute()</code>, and no property-assignment lambdas.</p>
+<p>Scope to a queue with <code>queue(name)</code>, then use one of two shapes: a direct <code>suspend</code> verb with an optional trailing lambda for one-shot writes (<code>create</code>, <code>send</code>), or a <strong>fluent spec</strong> for reads with several outcomes (<code>receive</code> — options are chained methods, finished with an outcome-shaped terminal). There is no <code>build()</code>, no generic <code>execute()</code>, and no property-assignment lambdas.</p>
 <div class="language-kotlin highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nd">@Service</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kd">class</span><span class="w"> </span><span class="nc">OrderMessaging</span><span class="p">(</span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">sqs</span><span class="p">:</span><span class="w"> </span><span class="n">SqsTemplate</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
@@ -831,7 +831,7 @@
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">}</span>
 </span></code></pre></div>
 <h2 id="creating-queues">Creating queues<a class="headerlink" href="#creating-queues" title="Permanent link">&para;</a></h2>
-<p>Create queues with <code>sqs.createQueue(name)</code> — a direct suspend terminal on the template (the counterpart of SNS's <code>createTopic</code>). Options are set by calling the option methods in the optional trailing lambda; the call returns <code>CreateQueueResult</code> with the non-null <code>queueUrl</code>. Creation is idempotent when the queue already exists with identical attributes.</p>
+<p>Create queues with <code>sqs.queue(name).create()</code> — a direct suspend terminal on the queue operations (the counterpart of SNS's <code>createTopic</code>). Options are set by calling the option methods in the optional trailing lambda; the call returns <code>CreateQueueResult</code> with the non-null <code>queueUrl</code>. Creation is idempotent when the queue already exists with identical attributes. The selector passed to <code>queue(name)</code> is used as the queue name.</p>
 <table>
 <thead>
 <tr>
@@ -850,10 +850,10 @@
 </tr>
 </tbody>
 </table>
-<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">queueUrl</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sqs</span><span class="p">.</span><span class="na">createQueue</span><span class="p">(</span><span class="s">"orders"</span><span class="p">).</span><span class="na">queueUrl</span>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">queueUrl</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sqs</span><span class="p">.</span><span class="na">queue</span><span class="p">(</span><span class="s">"orders"</span><span class="p">).</span><span class="na">create</span><span class="p">().</span><span class="na">queueUrl</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1">// With options:</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">sqs</span><span class="p">.</span><span class="na">createQueue</span><span class="p">(</span><span class="s">"orders"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">sqs</span><span class="p">.</span><span class="na">queue</span><span class="p">(</span><span class="s">"orders"</span><span class="p">).</span><span class="na">create</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="n">attributes</span><span class="p">(</span><span class="n">mapOf</span><span class="p">(</span><span class="n">QueueAttributeName</span><span class="p">.</span><span class="na">VisibilityTimeout</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="s">"60"</span><span class="p">))</span>
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="p">}</span>
 </span></code></pre></div>
@@ -1022,7 +1022,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 30, 2026 02:26:32 UTC">November 30, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 2, 2026 08:49:29 UTC">December 2, 2026</span>
   </span>
 
     
