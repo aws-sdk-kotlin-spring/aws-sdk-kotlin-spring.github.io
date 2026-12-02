@@ -2,7 +2,7 @@
 
 The `awskotlin-sqs-spring-boot-starter` auto-configures an `SqsTemplate`, registers the `@SqsListener` annotation infrastructure, and provides a `kotlinx.serialization`-based message converter.
 
-Every operation follows the same shape: scope to a queue, then either a direct `suspend` terminal (for one-shot calls; rich options are set by calling the option methods in an optional trailing lambda) or a **fluent spec** (for reads, where several outcomes exist — options are chained methods, finished with an outcome-shaped terminal). There is no `build()`, no generic `execute()`, and no property-assignment lambdas.
+Scope to a queue with `queue(name)`, then use one of two shapes: a direct `suspend` verb with an optional trailing lambda for one-shot writes (`create`, `send`), or a **fluent spec** for reads with several outcomes (`receive` — options are chained methods, finished with an outcome-shaped terminal). There is no `build()`, no generic `execute()`, and no property-assignment lambdas.
 
 ```kotlin
 @Service
@@ -18,7 +18,7 @@ class OrderMessaging(private val sqs: SqsTemplate) {
 
 ## Creating queues
 
-Create queues with `sqs.createQueue(name)` — a direct suspend terminal on the template (the counterpart of SNS's `createTopic`). Options are set by calling the option methods in the optional trailing lambda; the call returns `CreateQueueResult` with the non-null `queueUrl`. Creation is idempotent when the queue already exists with identical attributes.
+Create queues with `sqs.queue(name).create()` — a direct suspend terminal on the queue operations (the counterpart of SNS's `createTopic`). Options are set by calling the option methods in the optional trailing lambda; the call returns `CreateQueueResult` with the non-null `queueUrl`. Creation is idempotent when the queue already exists with identical attributes. The selector passed to `queue(name)` is used as the queue name.
 
 | `CreateQueueSpec` option | Description |
 |--------------------------|-------------|
@@ -26,10 +26,10 @@ Create queues with `sqs.createQueue(name)` — a direct suspend terminal on the 
 | `tags(values)` | Tags applied on creation (`Map<String, String>`) |
 
 ```kotlin
-val queueUrl = sqs.createQueue("orders").queueUrl
+val queueUrl = sqs.queue("orders").create().queueUrl
 
 // With options:
-sqs.createQueue("orders") {
+sqs.queue("orders").create {
     attributes(mapOf(QueueAttributeName.VisibilityTimeout to "60"))
 }
 ```

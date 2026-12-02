@@ -75,16 +75,13 @@ class StorageService(
     private val secrets: SecretsManagerTemplate,
 ) {
     suspend fun hello(): ByteArray? =
-        s3.bucket("my-bucket").`object`("hello.txt").get().bytes()
+        s3.bucket("my-bucket").key("hello.txt").bytes()
 }
 ```
 
-!!! note "`object` is a Kotlin keyword"
-    The object-scoped accessor is named `` `object` `` and must be backtick-escaped at call sites.
-
 ## Next steps
 
-- [S3](s3.md) — buckets and objects
+- [S3](s3.md) — buckets and keys (`bucket(...).key(...)`)
 - [Secrets Manager](secrets-manager.md) — secret retrieval and management
-- [SQS](sqs.md) — messaging and `@SqsListener`
+- [SQS](sqs.md) — `queue(...).create` / `send` / `receive` and `@SqsListener`
 - [SNS](sns.md) — topics, subscriptions, and notification parsing

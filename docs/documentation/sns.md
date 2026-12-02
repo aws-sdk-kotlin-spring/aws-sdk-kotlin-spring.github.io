@@ -2,7 +2,7 @@
 
 The `awskotlin-sns-spring-boot-starter` auto-configures an `SnsTemplate` for publishing and subscription management, plus a parser for the SNS notification envelope delivered through SNS → SQS fan-out.
 
-Every operation follows the same shape: scope, then a direct `suspend` terminal — rich options are set by calling the option methods in an optional trailing lambda. There is no `build()`, no generic `execute()`, and no property-assignment lambdas.
+Scope to a topic (or call template-level create/unsubscribe), then use a direct `suspend` verb — rich options are set by calling the option methods in an optional trailing lambda. SNS has no multi-outcome read chain. There is no `build()`, no generic `execute()`, and no property-assignment lambdas.
 
 ```kotlin
 @Service

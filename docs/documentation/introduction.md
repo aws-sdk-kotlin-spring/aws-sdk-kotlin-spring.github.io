@@ -5,7 +5,7 @@
 ## Design goals
 
 - **Coroutine-first** — every template operation is a `suspend` function backed by the AWS SDK for Kotlin's native async clients. No blocking calls and no Java SDK adapters.
-- **Fluent, scoped APIs** — templates hand out scope objects (`bucket(...)`, `object(...)`, `queue(...)`, `topic(...)`, `secret(...)`) instead of long parameter lists.
+- **Fluent, scoped APIs** — templates hand out scope objects (`bucket(...).key(...)`, `queue(...)`, `topic(...)`, `secret(...)`) instead of long parameter lists. Writes are direct `suspend` verbs with an optional trailing lambda; multi-outcome reads (SQS `receive`, S3 `list`) use a chained fluent spec ending in an outcome-shaped terminal.
 - **Spring Boot auto-configuration** — add a starter, set a few properties, and inject the template. Credentials and region resolution follow the AWS SDK defaults unless you override them.
 - **Modular** — each service is a separate module and starter; pull in only what you use.
 
@@ -14,7 +14,7 @@
 | Module | Artifact | Contents |
 |--------|----------|----------|
 | Core | `awskotlin-core` | Shared auto-configuration, `awskotlin.*` configuration properties, credentials provider support |
-| S3 | `awskotlin-s3` | `S3Template`, `BucketOperations`, `ObjectOperations` |
+| S3 | `awskotlin-s3` | `S3Template`, `BucketOperations` (`key`, `list`), `ObjectOperations` |
 | Secrets Manager | `awskotlin-secrets-manager` | `SecretsManagerTemplate`, `SecretOperations` |
 | SQS | `awskotlin-sqs` | `SqsTemplate`, `@SqsListener` listeners, `KotlinxSqsMessageConverter` |
 | SNS | `awskotlin-sns` | `SnsTemplate`, `TopicOperations`, `SnsNotificationParser` |

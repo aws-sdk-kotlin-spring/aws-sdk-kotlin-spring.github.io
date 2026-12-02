@@ -36,7 +36,7 @@ awskotlin brings the [AWS SDK for Kotlin](https://github.com/awslabs/aws-sdk-kot
 -   :material-package-variant-closed:{ .lg .middle } **S3**
     { .card-header }
 
-    `S3Template` with bucket- and object-scoped operations — put, get, delete, list, and existence checks.
+    `S3Template` with bucket- and key-scoped operations — put, download (`bytes`/`string`), delete, list, and existence checks.
     { .card-body }
 
     → [S3 guide](documentation/s3.md){ .card-link }
@@ -54,7 +54,7 @@ awskotlin brings the [AWS SDK for Kotlin](https://github.com/awslabs/aws-sdk-kot
 -   :material-message-text-outline:{ .lg .middle } **SQS**
     { .card-header }
 
-    `SqsTemplate` for sending and receiving, plus `@SqsListener` annotation-driven listeners with a kotlinx.serialization message converter.
+    `SqsTemplate` for create/send/receive under `queue(...)`, plus `@SqsListener` annotation-driven listeners with a kotlinx.serialization message converter.
     { .card-body }
 
     → [SQS guide](documentation/sqs.md){ .card-link }
@@ -94,7 +94,7 @@ awskotlin brings the [AWS SDK for Kotlin](https://github.com/awslabs/aws-sdk-kot
 | Module | Artifact | Description |
 |--------|----------|-------------|
 | **Core** | `awskotlin-core` | Shared auto-configuration, `awskotlin.*` properties, credentials provider support |
-| **S3** | `awskotlin-s3` | `S3Template` with bucket- and object-scoped operations |
+| **S3** | `awskotlin-s3` | `S3Template` with bucket- and key-scoped operations |
 | **Secrets Manager** | `awskotlin-secrets-manager` | `SecretsManagerTemplate` for secret retrieval and management |
 | **SQS** | `awskotlin-sqs` | `SqsTemplate`, `@SqsListener`, kotlinx.serialization converter |
 | **SNS** | `awskotlin-sns` | `SnsTemplate` and SNS notification parsing |
