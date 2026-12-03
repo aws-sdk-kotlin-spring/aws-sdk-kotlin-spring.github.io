@@ -1,6 +1,6 @@
 # SQS
 
-The `awskotlin-sqs-spring-boot-starter` auto-configures an `SqsTemplate`, registers the `@SqsListener` annotation infrastructure, and provides a `kotlinx.serialization`-based message converter.
+The `awskotlin-sqs-spring-boot-starter` auto-configures an `SqsTemplate`, registers the `@SqsListener` annotation infrastructure, and provides a message converter — `KotlinxSqsMessageConverter` by default, or `JacksonSqsMessageConverter` when Boot's preferred JSON mapper is Jackson and a `JsonMapper` bean exists (so `spring.jackson.*` customizations apply).
 
 Scope to a queue with `queue(name)`, then use one of two shapes: a direct `suspend` verb with an optional trailing lambda for one-shot writes (`create`, `send`), or a **fluent spec** for reads with several outcomes (`receive` — options are chained methods, finished with an outcome-shaped terminal). There is no `build()`, no generic `execute()`, and no property-assignment lambdas.
 
@@ -34,7 +34,7 @@ sqs.queue("orders").create {
 }
 ```
 
-For the resolved URL of an existing queue, use `queue.url()` (throws `QueueNotFoundException` when absent); `queue.exists()` maps that case to `false`.
+For the resolved URL of an existing queue, use `queue.url()` (throws `SqsClientException` with `Code.NOT_FOUND` when absent); `queue.exists()` maps that case to `false`.
 
 ## Sending messages
 
@@ -127,7 +127,7 @@ With the default `SqsAcknowledgementMode.AUTO`, each message is deleted right af
 
 ### Tolerant conversion with `SKIP`
 
-By default a body that fails to convert throws `MessageConversionException` (and deletes nothing). With `onConversionError(SKIP)`, failed messages are dropped from the results and left in the queue — so one bad body cannot poison a poll:
+By default a body that fails to convert throws `SqsClientException` with `Code.CONVERSION` (and deletes nothing). With `onConversionError(SKIP)`, failed messages are dropped from the results and left in the queue — so one bad body cannot poison a poll:
 
 ```kotlin
 val good = queue.receive<OrderEvent>()
@@ -148,3 +148,17 @@ queue.acknowledge(messages)
 ```
 
 The terminal operations (`send()`, `single()`, `singleOrNull()`, `list()`, `acknowledge`, `reject`, `url`, `exists`) are `suspend` functions on the AWS SDK for Kotlin's `SqsClient`; configure region, credentials, and endpoint overrides under the shared [`awskotlin.*` properties](getting-started.md#configuration).
+
+## Errors
+
+Template-raised errors are `SqsClientException` carrying a stable `code` for programmatic handling:
+
+| Code | Raised when |
+|------|-------------|
+| `VALIDATION` | Invalid arguments before any SDK call (delay out of range, negative timeout, FIFO queue selector) |
+| `NOT_FOUND` | The queue name or URL could not be resolved |
+| `CONVERSION` | The message payload could not be serialized or deserialized |
+| `RESPONSE` | An SDK response omitted a required field |
+| `OPERATION` | A wrapped SDK or acknowledgement/operation failure (original cause preserved) |
+
+SDK exceptions that the template does not map propagate unchanged.

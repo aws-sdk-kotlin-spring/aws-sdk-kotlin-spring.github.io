@@ -82,4 +82,4 @@ secret.delete(forceDeleteWithoutRecovery = true)
 secret.delete { recoveryWindowInDays(7) }
 ```
 
-The `secretId` can be a secret name or its full ARN. All requests execute on the AWS SDK for Kotlin's `SecretsManagerClient` and SDK exceptions propagate unchanged (e.g. `ResourceNotFoundException` for a missing secret). A create or update response missing a required ARN or name raises `SecretsManagerClientException`, the base for template-raised Secrets Manager errors. Configure region, credentials, and endpoint overrides under the shared [`awskotlin.*` properties](getting-started.md#configuration).
+The `secretId` can be a secret name or its full ARN. All requests execute on the AWS SDK for Kotlin's `SecretsManagerClient` and SDK exceptions propagate unchanged (e.g. the SDK's `ResourceNotFoundException` for a missing secret). A create or update response missing a required ARN or name raises `SecretsManagerClientException` with `Code.RESPONSE`; `Code.OPERATION` wraps related operation failures. Configure region, credentials, and endpoint overrides under the shared [`awskotlin.*` properties](getting-started.md#configuration).

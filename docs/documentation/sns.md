@@ -1,6 +1,6 @@
 # SNS
 
-The `awskotlin-sns-spring-boot-starter` auto-configures an `SnsTemplate` for publishing and subscription management, plus a parser for the SNS notification envelope delivered through SNS → SQS fan-out.
+The `awskotlin-sns-spring-boot-starter` auto-configures an `SnsTemplate` (usable through the `SnsOperations` interface) for publishing and subscription management, plus a parser for the SNS notification envelope delivered through SNS → SQS fan-out.
 
 Scope to a topic (or call template-level create/unsubscribe), then use a direct `suspend` verb — rich options are set by calling the option methods in an optional trailing lambda. SNS has no multi-outcome read chain. There is no `build()`, no generic `execute()`, and no property-assignment lambdas.
 
@@ -30,12 +30,14 @@ sns.createTopic("order-events.fifo") { attributes(mapOf("FifoTopic" to "true")) 
 
 ## Publishing
 
-Scope to a topic with `topic(nameOrArn)` — the selector accepts a topic **name or ARN**; names are resolved lazily via `ListTopics` (an unresolvable name throws `TopicNotFoundException`). `publish(message, subject)` is a direct `suspend` terminal returning `PublishResult(messageId, sequenceNumber)`. The common `subject` is a direct parameter; the remaining options are set by calling the option methods in the optional trailing lambda:
+Scope to a topic with `topic(nameOrArn)` — the selector accepts a topic **name or ARN**; names are resolved lazily via `ListTopics` (an unresolvable name throws `SnsClientException` with `Code.NOT_FOUND`). `publish(message, subject)` is a direct `suspend` terminal returning `PublishResult(messageId, sequenceNumber)`. The common `subject` is a direct parameter; the remaining options are set by calling the option methods in the optional trailing lambda:
 
 | `PublishSpec` option | Description |
 |----------------------|-------------|
 | `messageStructure(structure)` | The message structure, e.g. `json` for per-protocol payloads |
 | `messageAttributes(values)` | Message attributes (`Map<String, MessageAttributeValue>`) |
+| `messageGroupId(id)` | FIFO message group id |
+| `messageDeduplicationId(id)` | FIFO message deduplication id |
 
 ```kotlin
 sns.topic("arn:aws:sns:us-east-1:000000000000:order-events")
@@ -45,6 +47,14 @@ sns.topic("arn:aws:sns:us-east-1:000000000000:order-events")
 sns.topic("order-events").publish("hello")
 ```
 
+For a self-contained payload, `publish(notification)` takes a `PublishNotification` (message, subject, FIFO ids, attributes, structure); the trailing lambda still applies, and later values win for overlapping fields set again there:
+
+```kotlin
+sns.topic("order-events").publish(
+    PublishNotification(message = "hello", subject = "New order")
+)
+```
+
 ## Topic operations
 
 `sns.topic(nameOrArn)` returns `TopicOperations`:
@@ -52,7 +62,9 @@ sns.topic("order-events").publish("hello")
 | Operation | Description |
 |-----------|-------------|
 | `publish(message, subject)` | Suspend; publishes the message. The common `subject` is a direct parameter; other options are set by calling methods in the optional trailing lambda |
+| `publish(notification)` | Suspend; publishes a `PublishNotification` payload (subject, FIFO ids, attributes, structure) |
 | `subscribe(protocol, endpoint, rawMessageDelivery)` | Suspend; subscribes an endpoint for a protocol such as `email`, `sqs`, or `https`. The common `rawMessageDelivery` is a direct parameter; other options are set by calling methods in the optional trailing lambda |
+| `exists()` | Suspend; `true` when the topic exists and is reachable, `false` when it cannot be resolved |
 | `delete()` | Deletes the topic (direct `suspend` call) |
 
 `subscribe(protocol, endpoint, rawMessageDelivery)` takes the common `rawMessageDelivery` as a direct parameter (pass `null` to leave the attribute untouched); the remaining options:
@@ -122,6 +134,20 @@ class OrderEventListener {
 }
 ```
 
-`SnsNotificationParser.parse` ignores unknown envelope fields and throws `SnsNotificationParseException` when the body is not valid JSON, the `Type` is missing or unknown, or a required field (`MessageId`, `TopicArn`, `Message`) is absent.
+`SnsNotificationParser.parse` ignores unknown envelope fields and throws `SnsClientException` with `Code.PARSE` when the body is not valid JSON, the `Type` is missing or unknown, or a required field (`MessageId`, `TopicArn`, `Message`) is absent.
 
-All operations are `suspend` functions on the AWS SDK for Kotlin's `SnsClient` and propagate SDK exceptions unchanged; an unresolvable topic name throws `TopicNotFoundException`. Configure region, credentials, and endpoint overrides under the shared [`awskotlin.*` properties](getting-started.md#configuration).
+All operations are `suspend` functions on the AWS SDK for Kotlin's `SnsClient` and propagate SDK exceptions unchanged; an unresolvable topic name throws `SnsClientException` with `Code.NOT_FOUND`. Configure region, credentials, and endpoint overrides under the shared [`awskotlin.*` properties](getting-started.md#configuration).
+
+## Errors
+
+Template-raised errors are `SnsClientException` carrying a stable `code` for programmatic handling:
+
+| Code | Raised when |
+|------|-------------|
+| `NOT_FOUND` | The topic name or ARN could not be resolved |
+| `PARSE` | The SNS notification envelope could not be parsed |
+| `CONVERSION` | A notification message body could not be decoded to the requested type |
+| `RESPONSE` | An SDK response omitted a required field |
+| `OPERATION` | A wrapped SDK or related operation failure (original cause preserved) |
+
+SDK exceptions that the template does not map propagate unchanged.
