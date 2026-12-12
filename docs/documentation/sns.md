@@ -92,29 +92,25 @@ sns.topic(topicArn).subscribe("sqs", queueArn, true)   // raw mode
 
 Setting `rawMessageDelivery` performs a second request (`SetSubscriptionAttributes`) after the subscribe call; it throws `SnsClientException` if the subscribe response carries no subscription ARN.
 
-### Declarative fan-out (topic + queue pair)
+### Provisioning the bridge at startup
 
-Instead of wiring the bridge by hand, declare a `FanOut` bean naming a topic and a queue. When the SQS starter is present, the SNS starter auto-configures an initializer that creates the topic, creates the queue, grants the topic `sqs:SendMessage` permission on the queue (scoped by an `aws:SourceArn` condition), and subscribes the queue to the topic:
+`initializeFanOut` creates the topic and a standard queue, writes the queue policy, and subscribes the queue. Call it from a bean's initialization, which runs before `@SqsListener` containers resolve queue URLs. `ApplicationRunner` is too late: listener containers start during context refresh.
 
 ```kotlin
-@Configuration
-class FanOutConfig {
-
-    @Bean
-    fun orderEventsFanOut(): FanOut =
-        FanOut(topic = "order-events", queue = "order-events")
+@Component
+class OrderEventsSubscription(
+    private val sns: SnsTemplate,
+    private val sqsClient: SqsClient
+) : InitializingBean {
+    override fun afterPropertiesSet() {
+        runBlocking {
+            initializeFanOut(sns, sqsClient, topic = "order-events", queue = "order-events")
+        }
+    }
 }
 ```
 
-| `FanOut` property | Description |
-|-------------------------|-------------|
-| `topic` | Topic name (created if absent; idempotent) |
-| `queue` | Standard queue name (created if absent; idempotent) |
-| `rawMessageDelivery` | `false` (default, envelope mode) or `true` (raw mode) |
-
-The initializer runs during singleton initialization, so the bridge exists before any `@SqsListener` container starts resolving queue URLs. Declare one bean per bridge. Initialization is idempotent on restart (CreateTopic/CreateQueue/Subscribe are idempotent; the queue policy is overwritten, so use a dedicated fan-out queue).
-
-The bridge is enabled only when an `SqsClient` bean is present (the SQS starter is on the classpath and enabled); disable it explicitly with `awskotlin.sns.fanout.enabled=false`. For programmatic use, `suspend fun initializeFanOut(sns, sqsClient, fanOut)` takes an `SnsTemplate` and returns a `FanOutResult` carrying the resolved `topicArn`, `queueUrl`, `queueArn` and `subscriptionArn`.
+`rawMessageDelivery` defaults to `false`. CreateTopic, CreateQueue, and Subscribe are idempotent; the queue policy is overwritten, so use a dedicated queue. The SQS starter must be on the classpath because the helper uses `SqsClient`.
 
 ## Parsing notifications
 
