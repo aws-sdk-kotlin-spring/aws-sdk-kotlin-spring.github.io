@@ -655,10 +655,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#declarative-fan-out-topic-queue-pair" class="md-nav__link">
+  <a href="#provisioning-the-bridge-at-startup" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Declarative fan-out (topic + queue pair)
+        Provisioning the bridge at startup
       
     </span>
   </a>
@@ -780,10 +780,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#declarative-fan-out-topic-queue-pair" class="md-nav__link">
+  <a href="#provisioning-the-bridge-at-startup" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Declarative fan-out (topic + queue pair)
+        Provisioning the bridge at startup
       
     </span>
   </a>
@@ -970,40 +970,21 @@
 <li><strong>Raw mode</strong> (<code>rawMessageDelivery(true)</code>): the envelope is bypassed and the queue receives the published message body unchanged.</li>
 </ul>
 <p>Setting <code>rawMessageDelivery</code> performs a second request (<code>SetSubscriptionAttributes</code>) after the subscribe call; it throws <code>SnsClientException</code> if the subscribe response carries no subscription ARN.</p>
-<h3 id="declarative-fan-out-topic-queue-pair">Declarative fan-out (topic + queue pair)<a class="headerlink" href="#declarative-fan-out-topic-queue-pair" title="Permanent link">&para;</a></h3>
-<p>Instead of wiring the bridge by hand, declare a <code>FanOut</code> bean naming a topic and a queue. When the SQS starter is present, the SNS starter auto-configures an initializer that creates the topic, creates the queue, grants the topic <code>sqs:SendMessage</code> permission on the queue (scoped by an <code>aws:SourceArn</code> condition), and subscribes the queue to the topic:</p>
-<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nd">@Configuration</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kd">class</span><span class="w"> </span><span class="nc">FanOutConfig</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="nd">@Bean</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">orderEventsFanOut</span><span class="p">():</span><span class="w"> </span><span class="n">FanOut</span><span class="w"> </span><span class="o">=</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">        </span><span class="n">FanOut</span><span class="p">(</span><span class="n">topic</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"order-events"</span><span class="p">,</span><span class="w"> </span><span class="n">queue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"order-events"</span><span class="p">)</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="p">}</span>
+<h3 id="provisioning-the-bridge-at-startup">Provisioning the bridge at startup<a class="headerlink" href="#provisioning-the-bridge-at-startup" title="Permanent link">&para;</a></h3>
+<p><code>initializeFanOut</code> creates the topic and a standard queue, writes the queue policy, and subscribes the queue. Call it from a bean's initialization, which runs before <code>@SqsListener</code> containers resolve queue URLs. <code>ApplicationRunner</code> is too late: listener containers start during context refresh.</p>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nd">@Component</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kd">class</span><span class="w"> </span><span class="nc">OrderEventsSubscription</span><span class="p">(</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">sns</span><span class="p">:</span><span class="w"> </span><span class="n">SnsTemplate</span><span class="p">,</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">sqsClient</span><span class="p">:</span><span class="w"> </span><span class="n">SqsClient</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">InitializingBean</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">afterPropertiesSet</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">        </span><span class="n">runBlocking</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">            </span><span class="n">initializeFanOut</span><span class="p">(</span><span class="n">sns</span><span class="p">,</span><span class="w"> </span><span class="n">sqsClient</span><span class="p">,</span><span class="w"> </span><span class="n">topic</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"order-events"</span><span class="p">,</span><span class="w"> </span><span class="n">queue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"order-events"</span><span class="p">)</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">        </span><span class="p">}</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="p">}</span>
 </span></code></pre></div>
-<table>
-<thead>
-<tr>
-<th><code>FanOut</code> property</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>topic</code></td>
-<td>Topic name (created if absent; idempotent)</td>
-</tr>
-<tr>
-<td><code>queue</code></td>
-<td>Standard queue name (created if absent; idempotent)</td>
-</tr>
-<tr>
-<td><code>rawMessageDelivery</code></td>
-<td><code>false</code> (default, envelope mode) or <code>true</code> (raw mode)</td>
-</tr>
-</tbody>
-</table>
-<p>The initializer runs during singleton initialization, so the bridge exists before any <code>@SqsListener</code> container starts resolving queue URLs. Declare one bean per bridge. Initialization is idempotent on restart (CreateTopic/CreateQueue/Subscribe are idempotent; the queue policy is overwritten, so use a dedicated fan-out queue).</p>
-<p>The bridge is enabled only when an <code>SqsClient</code> bean is present (the SQS starter is on the classpath and enabled); disable it explicitly with <code>awskotlin.sns.fanout.enabled=false</code>. For programmatic use, <code>suspend fun initializeFanOut(sns, sqsClient, fanOut)</code> takes an <code>SnsTemplate</code> and returns a <code>FanOutResult</code> carrying the resolved <code>topicArn</code>, <code>queueUrl</code>, <code>queueArn</code> and <code>subscriptionArn</code>.</p>
+<p><code>rawMessageDelivery</code> defaults to <code>false</code>. CreateTopic, CreateQueue, and Subscribe are idempotent; the queue policy is overwritten, so use a dedicated queue. The SQS starter must be on the classpath because the helper uses <code>SqsClient</code>.</p>
 <h2 id="parsing-notifications">Parsing notifications<a class="headerlink" href="#parsing-notifications" title="Permanent link">&para;</a></h2>
 <p>In envelope mode, declare the listener parameter as <code>Notification</code>. The SNS starter wraps the SQS <code>MessageConverter</code> with <code>NotificationMessageConverter</code>, which parses the envelope:</p>
 <div class="language-kotlin highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nd">@Component</span>
@@ -1077,7 +1058,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 12, 2026 10:27:13 UTC">December 12, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 12, 2026 10:33:57 UTC">December 12, 2026</span>
   </span>
 
     
