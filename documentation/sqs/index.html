@@ -840,7 +840,7 @@
 
 
 <h1 id="sqs">SQS<a class="headerlink" href="#sqs" title="Permanent link">&para;</a></h1>
-<p>The <code>awskotlin-sqs-spring-boot-starter</code> auto-configures an <code>SqsTemplate</code>, registers the <code>@SqsListener</code> annotation infrastructure, and provides a message converter — <code>KotlinxSqsMessageConverter</code> by default, or <code>JacksonSqsMessageConverter</code> when Boot's preferred JSON mapper is Jackson and a <code>JsonMapper</code> bean exists (so <code>spring.jackson.*</code> customizations apply).</p>
+<p>The <code>awskotlin-sqs-spring-boot-starter</code> auto-configures an <code>SqsTemplate</code>, registers the <code>@SqsListener</code> annotation infrastructure, and provides a message converter — <code>KotlinxMessageConverter</code> by default, or <code>JacksonMessageConverter</code> when Boot's preferred JSON mapper is Jackson and a <code>JsonMapper</code> bean exists (so <code>spring.jackson.*</code> customizations apply).</p>
 <p>Scope to a queue with <code>queue(name)</code>, then use one of two shapes: a direct <code>suspend</code> verb with an optional trailing lambda for one-shot writes (<code>create</code>, <code>send</code>), or a <strong>fluent spec</strong> for reads with several outcomes (<code>receive</code> — options are chained methods, finished with an outcome-shaped terminal). There is no <code>build()</code>, no generic <code>execute()</code>, and no property-assignment lambdas.</p>
 <div class="language-kotlin highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nd">@Service</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kd">class</span><span class="w"> </span><span class="nc">OrderMessaging</span><span class="p">(</span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">sqs</span><span class="p">:</span><span class="w"> </span><span class="n">SqsTemplate</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
@@ -972,7 +972,7 @@
 </tr>
 <tr>
 <td><code>acknowledgement(mode)</code></td>
-<td><code>SqsAcknowledgementMode.AUTO</code> (default) or <code>MANUAL</code></td>
+<td><code>AcknowledgementMode.AUTO</code> (default) or <code>MANUAL</code></td>
 </tr>
 <tr>
 <td><code>maxMessages(count)</code></td>
@@ -992,7 +992,7 @@
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kd">val</span><span class="w"> </span><span class="nv">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">queue</span><span class="p">.</span><span class="na">receive</span><span class="o">&lt;</span><span class="n">OrderEvent</span><span class="o">&gt;</span><span class="p">()</span>
 </span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="p">.</span><span class="na">timeout</span><span class="p">(</span><span class="m">10.</span><span class="n">seconds</span><span class="p">)</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="p">.</span><span class="na">acknowledgement</span><span class="p">(</span><span class="n">SqsAcknowledgementMode</span><span class="p">.</span><span class="na">MANUAL</span><span class="p">)</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="p">.</span><span class="na">acknowledgement</span><span class="p">(</span><span class="n">AcknowledgementMode</span><span class="p">.</span><span class="na">MANUAL</span><span class="p">)</span>
 </span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">    </span><span class="p">.</span><span class="na">singleOrNull</span><span class="p">()</span>
 </span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">message</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">    </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
@@ -1006,7 +1006,7 @@
 </span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="kd">val</span><span class="w"> </span><span class="nv">batch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">queue</span><span class="p">.</span><span class="na">receive</span><span class="o">&lt;</span><span class="n">OrderEvent</span><span class="o">&gt;</span><span class="p">().</span><span class="na">maxMessages</span><span class="p">(</span><span class="m">5</span><span class="p">).</span><span class="na">list</span><span class="p">()</span>
 </span></code></pre></div>
 <p>An empty receive is a normal SQS outcome (the SDK's <code>ReceiveMessage</code> response carries an optional message list), so <code>singleOrNull()</code> returning <code>null</code> is the idiomatic default; use <code>single()</code> when an empty queue should be treated as an error.</p>
-<p>With the default <code>SqsAcknowledgementMode.AUTO</code>, each message is deleted right after successful conversion; conversion failures never delete any message. The returned <code>SqsMessage</code> also carries the raw <code>body</code>, <code>messageId</code>, <code>receiptHandle</code>, and message attributes.</p>
+<p>With the default <code>AcknowledgementMode.AUTO</code>, each message is deleted right after successful conversion; conversion failures never delete any message. The returned <code>SqsMessage</code> also carries the raw <code>body</code>, <code>messageId</code>, <code>receiptHandle</code>, and message attributes.</p>
 <h3 id="tolerant-conversion-with-skip">Tolerant conversion with <code>SKIP</code><a class="headerlink" href="#tolerant-conversion-with-skip" title="Permanent link">&para;</a></h3>
 <p>By default a body that fails to convert throws <code>SqsClientException</code> with <code>Code.CONVERSION</code> (and deletes nothing). With <code>onConversionError(SKIP)</code>, failed messages are dropped from the results and left in the queue — so one bad body cannot poison a poll:</p>
 <div class="language-kotlin highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">good</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">queue</span><span class="p">.</span><span class="na">receive</span><span class="o">&lt;</span><span class="n">OrderEvent</span><span class="o">&gt;</span><span class="p">()</span>
@@ -1016,7 +1016,7 @@
 <h3 id="batch-acknowledgement">Batch acknowledgement<a class="headerlink" href="#batch-acknowledgement" title="Permanent link">&para;</a></h3>
 <p><code>acknowledge(messages)</code> deletes a list of messages in a single batch request and throws <code>SqsClientException</code> naming the failed entries when SQS reports partial failures:</p>
 <div class="language-kotlin highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">messages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">queue</span><span class="p">.</span><span class="na">receive</span><span class="o">&lt;</span><span class="n">OrderEvent</span><span class="o">&gt;</span><span class="p">()</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">    </span><span class="p">.</span><span class="na">acknowledgement</span><span class="p">(</span><span class="n">SqsAcknowledgementMode</span><span class="p">.</span><span class="na">MANUAL</span><span class="p">)</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">    </span><span class="p">.</span><span class="na">acknowledgement</span><span class="p">(</span><span class="n">AcknowledgementMode</span><span class="p">.</span><span class="na">MANUAL</span><span class="p">)</span>
 </span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="p">.</span><span class="na">list</span><span class="p">()</span>
 </span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="c1">// process ...</span>
 </span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="n">queue</span><span class="p">.</span><span class="na">acknowledge</span><span class="p">(</span><span class="n">messages</span><span class="p">)</span>
@@ -1077,7 +1077,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 3, 2026 12:52:23 UTC">December 3, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 12, 2026 10:27:13 UTC">December 12, 2026</span>
   </span>
 
     
