@@ -1,6 +1,6 @@
 # SQS
 
-The `awskotlin-sqs-spring-boot-starter` auto-configures an `SqsTemplate`, registers the `@SqsListener` annotation infrastructure, and provides a message converter — `KotlinxSqsMessageConverter` by default, or `JacksonSqsMessageConverter` when Boot's preferred JSON mapper is Jackson and a `JsonMapper` bean exists (so `spring.jackson.*` customizations apply).
+The `awskotlin-sqs-spring-boot-starter` auto-configures an `SqsTemplate`, registers the `@SqsListener` annotation infrastructure, and provides a message converter — `KotlinxMessageConverter` by default, or `JacksonMessageConverter` when Boot's preferred JSON mapper is Jackson and a `JsonMapper` bean exists (so `spring.jackson.*` customizations apply).
 
 Scope to a queue with `queue(name)`, then use one of two shapes: a direct `suspend` verb with an optional trailing lambda for one-shot writes (`create`, `send`), or a **fluent spec** for reads with several outcomes (`receive` — options are chained methods, finished with an outcome-shaped terminal). There is no `build()`, no generic `execute()`, and no property-assignment lambdas.
 
@@ -97,7 +97,7 @@ For pull-style consumption, use the queue operations directly. `receive<T>()` re
 | `ReceiveSpec` option | Description |
 |----------------------|-------------|
 | `timeout(duration)` | Long-poll wait time (`Duration`, default 10 seconds, clamped to 0..20; negative throws `SqsClientException`) |
-| `acknowledgement(mode)` | `SqsAcknowledgementMode.AUTO` (default) or `MANUAL` |
+| `acknowledgement(mode)` | `AcknowledgementMode.AUTO` (default) or `MANUAL` |
 | `maxMessages(count)` | Batch size per poll (1..10, default 10) |
 | `visibilityTimeout(duration)` | Visibility timeout applied to received messages |
 | `onConversionError(policy)` | `ConversionErrorPolicy.FAIL` (default) or `SKIP` |
@@ -107,7 +107,7 @@ val queue = sqs.queue("orders")
 
 val message = queue.receive<OrderEvent>()
     .timeout(10.seconds)
-    .acknowledgement(SqsAcknowledgementMode.MANUAL)
+    .acknowledgement(AcknowledgementMode.MANUAL)
     .singleOrNull()
 if (message != null) {
     try {
@@ -123,7 +123,7 @@ val batch = queue.receive<OrderEvent>().maxMessages(5).list()
 
 An empty receive is a normal SQS outcome (the SDK's `ReceiveMessage` response carries an optional message list), so `singleOrNull()` returning `null` is the idiomatic default; use `single()` when an empty queue should be treated as an error.
 
-With the default `SqsAcknowledgementMode.AUTO`, each message is deleted right after successful conversion; conversion failures never delete any message. The returned `SqsMessage` also carries the raw `body`, `messageId`, `receiptHandle`, and message attributes.
+With the default `AcknowledgementMode.AUTO`, each message is deleted right after successful conversion; conversion failures never delete any message. The returned `SqsMessage` also carries the raw `body`, `messageId`, `receiptHandle`, and message attributes.
 
 ### Tolerant conversion with `SKIP`
 
@@ -141,7 +141,7 @@ val good = queue.receive<OrderEvent>()
 
 ```kotlin
 val messages = queue.receive<OrderEvent>()
-    .acknowledgement(SqsAcknowledgementMode.MANUAL)
+    .acknowledgement(AcknowledgementMode.MANUAL)
     .list()
 // process ...
 queue.acknowledge(messages)

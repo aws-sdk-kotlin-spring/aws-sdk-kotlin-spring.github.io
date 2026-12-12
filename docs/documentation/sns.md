@@ -1,6 +1,6 @@
 # SNS
 
-The `awskotlin-sns-spring-boot-starter` auto-configures an `SnsTemplate` (usable through the `SnsOperations` interface) for publishing and subscription management, plus a parser for the SNS notification envelope delivered through SNS → SQS fan-out.
+The `awskotlin-sns-spring-boot-starter` auto-configures an `SnsTemplate` for publishing and subscription management. When the SQS starter is also on the classpath, it wraps the SQS `MessageConverter` so listeners can take a `Notification`.
 
 Scope to a topic (or call template-level create/unsubscribe), then use a direct `suspend` verb — rich options are set by calling the option methods in an optional trailing lambda. SNS has no multi-outcome read chain. There is no `build()`, no generic `execute()`, and no property-assignment lambdas.
 
@@ -94,19 +94,19 @@ Setting `rawMessageDelivery` performs a second request (`SetSubscriptionAttribut
 
 ### Declarative fan-out (topic + queue pair)
 
-Instead of wiring the bridge by hand, declare an `SnsSqsFanOut` bean naming a topic and a queue. When the SQS starter is present, the SNS starter auto-configures an initializer that creates the topic, creates the queue, grants the topic `sqs:SendMessage` permission on the queue (scoped by an `aws:SourceArn` condition), and subscribes the queue to the topic:
+Instead of wiring the bridge by hand, declare a `FanOut` bean naming a topic and a queue. When the SQS starter is present, the SNS starter auto-configures an initializer that creates the topic, creates the queue, grants the topic `sqs:SendMessage` permission on the queue (scoped by an `aws:SourceArn` condition), and subscribes the queue to the topic:
 
 ```kotlin
 @Configuration
 class FanOutConfig {
 
     @Bean
-    fun orderEventsFanOut(): SnsSqsFanOut =
-        SnsSqsFanOut(topic = "order-events", queue = "order-events")
+    fun orderEventsFanOut(): FanOut =
+        FanOut(topic = "order-events", queue = "order-events")
 }
 ```
 
-| `SnsSqsFanOut` property | Description |
+| `FanOut` property | Description |
 |-------------------------|-------------|
 | `topic` | Topic name (created if absent; idempotent) |
 | `queue` | Standard queue name (created if absent; idempotent) |
@@ -114,19 +114,18 @@ class FanOutConfig {
 
 The initializer runs during singleton initialization, so the bridge exists before any `@SqsListener` container starts resolving queue URLs. Declare one bean per bridge. Initialization is idempotent on restart (CreateTopic/CreateQueue/Subscribe are idempotent; the queue policy is overwritten, so use a dedicated fan-out queue).
 
-The bridge is enabled only when an `SqsClient` bean is present (the SQS starter is on the classpath and enabled); disable it explicitly with `awskotlin.sns.fanout.enabled=false`. For programmatic use, `suspend fun initializeSnsSqsFanOut(sns, sqsClient, fanOut)` returns an `SnsSqsFanOutResult` carrying the resolved `topicArn`, `queueUrl`, `queueArn` and `subscriptionArn`.
+The bridge is enabled only when an `SqsClient` bean is present (the SQS starter is on the classpath and enabled); disable it explicitly with `awskotlin.sns.fanout.enabled=false`. For programmatic use, `suspend fun initializeFanOut(sns, sqsClient, fanOut)` takes an `SnsTemplate` and returns a `FanOutResult` carrying the resolved `topicArn`, `queueUrl`, `queueArn` and `subscriptionArn`.
 
 ## Parsing notifications
 
-In envelope mode, parse the body with `SnsNotificationParser` inside an SQS listener:
+In envelope mode, declare the listener parameter as `Notification`. The SNS starter wraps the SQS `MessageConverter` with `NotificationMessageConverter`, which parses the envelope:
 
 ```kotlin
 @Component
 class OrderEventListener {
 
     @SqsListener("order-events")
-    suspend fun onNotification(body: String) {
-        val notification = SnsNotificationParser.parse(body)
+    suspend fun onNotification(notification: Notification) {
         println("${notification.type}: ${notification.message}")
         // notification also exposes messageId, topicArn, subject, timestamp,
         // signature fields, unsubscribeUrl and token
@@ -134,7 +133,13 @@ class OrderEventListener {
 }
 ```
 
-`SnsNotificationParser.parse` ignores unknown envelope fields and throws `SnsClientException` with `Code.PARSE` when the body is not valid JSON, the `Type` is missing or unknown, or a required field (`MessageId`, `TopicArn`, `Message`) is absent.
+To parse a raw body yourself, call `fromBody` on a `NotificationMessageConverter`:
+
+```kotlin
+val notification = converter.fromBody(body, Notification::class.java)
+```
+
+Unknown envelope fields are ignored. A body that is not valid JSON, a missing or unknown `Type`, or a missing required field (`MessageId`, `TopicArn`, `Message`) is thrown from `fromBody` as `SqsClientException` with `Code.CONVERSION`. The cause is `SnsClientException` with `Code.PARSE`.
 
 All operations are `suspend` functions on the AWS SDK for Kotlin's `SnsClient` and propagate SDK exceptions unchanged; an unresolvable topic name throws `SnsClientException` with `Code.NOT_FOUND`. Configure region, credentials, and endpoint overrides under the shared [`awskotlin.*` properties](getting-started.md#configuration).
 
