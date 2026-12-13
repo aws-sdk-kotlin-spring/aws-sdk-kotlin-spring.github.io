@@ -17,7 +17,7 @@
 | S3 | `awskotlin-s3` | `S3Template`, `BucketOperations` (`key`, `list`), `ObjectOperations` |
 | Secrets Manager | `awskotlin-secrets-manager` | `SecretsManagerTemplate`, `SecretOperations` |
 | SQS | `awskotlin-sqs` | `SqsTemplate`, `@SqsListener` listeners, `KotlinxMessageConverter` |
-| SNS | `awskotlin-sns` | `SnsTemplate`, `TopicOperations`, `Notification` |
+| SNS | `awskotlin-sns` | `SnsTemplate`, `TopicOperations`, `SnsNotification` |
 
 Each service also ships a starter: `awskotlin-s3-spring-boot-starter`, `awskotlin-secrets-manager-spring-boot-starter`, `awskotlin-sqs-spring-boot-starter`, and `awskotlin-sns-spring-boot-starter`.
 

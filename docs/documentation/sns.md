@@ -1,6 +1,6 @@
 # SNS
 
-The `awskotlin-sns-spring-boot-starter` auto-configures an `SnsTemplate` for publishing and subscription management. When the SQS starter is also on the classpath, it wraps the SQS `MessageConverter` so listeners can take a `Notification`.
+The `awskotlin-sns-spring-boot-starter` auto-configures an `SnsTemplate` for publishing and subscription management. When the SQS starter is also on the classpath, it wraps the SQS `MessageConverter` so listeners can take an `SnsNotification`.
 
 Scope to a topic (or call template-level create/unsubscribe), then use a direct `suspend` verb — rich options are set by calling the option methods in an optional trailing lambda. SNS has no multi-outcome read chain. There is no `build()`, no generic `execute()`, and no property-assignment lambdas.
 
@@ -114,14 +114,14 @@ class OrderEventsSubscription(
 
 ## Parsing notifications
 
-In envelope mode, declare the listener parameter as `Notification`. The SNS starter wraps the SQS `MessageConverter` with `NotificationMessageConverter`, which parses the envelope:
+In envelope mode, declare the listener parameter as `SnsNotification`. The SNS starter wraps the SQS `MessageConverter` with `NotificationMessageConverter`, which parses the envelope:
 
 ```kotlin
 @Component
 class OrderEventListener {
 
     @SqsListener("order-events")
-    suspend fun onNotification(notification: Notification) {
+    suspend fun onNotification(notification: SnsNotification) {
         println("${notification.type}: ${notification.message}")
         // notification also exposes messageId, topicArn, subject, timestamp,
         // signature fields, unsubscribeUrl and token
@@ -132,7 +132,7 @@ class OrderEventListener {
 To parse a raw body yourself, call `fromBody` on a `NotificationMessageConverter`:
 
 ```kotlin
-val notification = converter.fromBody(body, Notification::class.java)
+val notification = converter.fromBody(body, SnsNotification::class.java)
 ```
 
 Unknown envelope fields are ignored. A body that is not valid JSON, a missing or unknown `Type`, or a missing required field (`MessageId`, `TopicArn`, `Message`) is thrown from `fromBody` as `SqsClientException` with `Code.CONVERSION`. The cause is `SnsClientException` with `Code.PARSE`.
