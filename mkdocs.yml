@@ -76,5 +76,6 @@ nav:
     - Secrets Manager: documentation/secrets-manager.md
     - SQS: documentation/sqs.md
     - SNS: documentation/sns.md
+    - SNS–SQS fan-out: documentation/sns-sqs-fanout.md
 
 copyright: Copyright &copy; 2026 Hantsy Bai

@@ -149,6 +149,8 @@ queue.acknowledge(messages)
 
 The terminal operations (`send()`, `single()`, `singleOrNull()`, `list()`, `acknowledge`, `reject`, `url`, `exists`) are `suspend` functions on the AWS SDK for Kotlin's `SqsClient`; configure region, credentials, and endpoint overrides under the shared [`awskotlin.*` properties](getting-started.md#configuration).
 
+SNS → SQS fan-out is documented in [SNS–SQS fan-out](sns-sqs-fanout.md).
+
 ## Errors
 
 Template-raised errors are `SqsClientException` carrying a stable `code` for programmatic handling:
