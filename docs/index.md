@@ -98,6 +98,7 @@ awskotlin brings the [AWS SDK for Kotlin](https://github.com/awslabs/aws-sdk-kot
 | **Secrets Manager** | `awskotlin-secrets-manager` | `SecretsManagerTemplate` for secret retrieval and management |
 | **SQS** | `awskotlin-sqs` | `SqsTemplate`, `@SqsListener`, kotlinx.serialization converter |
 | **SNS** | `awskotlin-sns` | `SnsTemplate` and SNS notification parsing |
+| **SNS–SQS fan-out** | `awskotlin-sns-sqs-fanout` | `initializeFanOut` for SNS → SQS fan-out |
 | **Starters** | `awskotlin-{service}-spring-boot-starter` | Spring Boot auto-configuration per service |
 
 All artifacts are published under the group id `io.github.awskotlin`.

@@ -18,6 +18,7 @@
 | Secrets Manager | `awskotlin-secrets-manager` | `SecretsManagerTemplate`, `SecretOperations` |
 | SQS | `awskotlin-sqs` | `SqsTemplate`, `@SqsListener` listeners, `KotlinxMessageConverter` |
 | SNS | `awskotlin-sns` | `SnsTemplate`, `TopicOperations`, `SnsNotification` |
+| SNS–SQS fan-out | `awskotlin-sns-sqs-fanout` | `initializeFanOut` for SNS → SQS fan-out |
 
 Each service also ships a starter: `awskotlin-s3-spring-boot-starter`, `awskotlin-secrets-manager-spring-boot-starter`, `awskotlin-sqs-spring-boot-starter`, and `awskotlin-sns-spring-boot-starter`.
 
